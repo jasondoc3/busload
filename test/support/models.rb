@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+class User < ActiveRecord::Base
+  has_many :posts
+  has_many :comments, through: :posts
+  has_one :latest_post, -> { order(id: :desc) }, class_name: "Post"
+  has_many :likes, as: :likeable
+  has_many :posts_with_an_association_name_long_enough_to_go_past_the_limit, class_name: "Post"
+end
+
+class Post < ActiveRecord::Base
+  belongs_to :user
+  has_many :comments
+  has_many :likes, as: :likeable
+end
+
+class Comment < ActiveRecord::Base
+  belongs_to :post
+end
+
+class Like < ActiveRecord::Base
+  belongs_to :likeable, polymorphic: true
+end
+
+# Uses its own connection pool, as a model on another database would.
+class OtherDatabaseRecord < ActiveRecord::Base
+  self.abstract_class = true
+  establish_connection(ActiveRecord::Base.connection_db_config)
+end
+
+class OtherDatabaseUser < OtherDatabaseRecord
+  self.table_name = "users"
+end
