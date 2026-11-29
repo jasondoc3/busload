@@ -9,7 +9,7 @@ require_relative "busload/adapters/base"
 require_relative "busload/adapters/postgresql"
 require_relative "busload/cte"
 require_relative "busload/plan"
-require_relative "busload/relation"
+require_relative "busload/relation_methods"
 
 # Busload loads many Active Record relations, and their preloads, in a single
 # SQL statement, with a CTE for each relation and preload.
@@ -26,5 +26,5 @@ module Busload
 end
 
 ActiveSupport.on_load(:active_record) do
-  ActiveRecord::Relation.include(Busload::Relation)
+  ActiveRecord::Relation.include(Busload::RelationMethods)
 end

@@ -2,7 +2,7 @@
 
 module Busload
   # Adds #busload to every Active Record relation.
-  module Relation
+  module RelationMethods
     # Loads the relation with +associations+ preloaded, along with any preloads
     # it already has, in a single SQL statement, and returns it loaded.
     #
