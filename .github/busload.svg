@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 200" role="img" aria-label="A yellow bus full of small, smiling passengers">
+  <g stroke="#2B2D42" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- speed lines -->
+    <path d="M6 82h18M2 104h24M8 126h16" fill="none" stroke="#ADB5BD"/>
+
+    <!-- body -->
+    <rect x="34" y="40" width="320" height="116" rx="26" fill="#FFC83D"/>
+    <path d="M37 120h314" fill="none" stroke="#F4A100" stroke-width="10"/>
+
+    <!-- windows -->
+    <rect x="54" y="60" width="48" height="42" rx="9" fill="#BDE0FE"/>
+    <rect x="114" y="60" width="48" height="42" rx="9" fill="#BDE0FE"/>
+    <rect x="174" y="60" width="48" height="42" rx="9" fill="#BDE0FE"/>
+    <rect x="234" y="60" width="48" height="42" rx="9" fill="#BDE0FE"/>
+    <rect x="294" y="60" width="26" height="80" rx="7" fill="#BDE0FE"/>
+    <rect x="328" y="60" width="20" height="42" rx="7" fill="#BDE0FE"/>
+
+    <!-- headlight and bumper -->
+    <circle cx="343" cy="128" r="6" fill="#FFF3B0" stroke-width="4"/>
+    <rect x="340" y="140" width="22" height="10" rx="5" fill="#ADB5BD" stroke-width="4"/>
+
+    <!-- wheels -->
+    <circle cx="98" cy="156" r="22" fill="#2B2D42"/>
+    <circle cx="290" cy="156" r="22" fill="#2B2D42"/>
+  </g>
+  <circle cx="98" cy="156" r="8" fill="#DEE2E6"/>
+  <circle cx="290" cy="156" r="8" fill="#DEE2E6"/>
+
+  <!-- passengers -->
+  <g stroke="#2B2D42" stroke-width="3">
+    <circle cx="69" cy="88" r="10" fill="#FF8FAB"/>
+    <circle cx="89" cy="86" r="10" fill="#90E0EF"/>
+    <circle cx="129" cy="87" r="10" fill="#B5E48C"/>
+    <circle cx="149" cy="88" r="10" fill="#CDB4DB"/>
+    <circle cx="189" cy="86" r="10" fill="#FFB4A2"/>
+    <circle cx="209" cy="88" r="10" fill="#A0C4FF"/>
+    <circle cx="249" cy="88" r="10" fill="#FDFFB6"/>
+    <circle cx="269" cy="86" r="10" fill="#9BF6FF"/>
+    <circle cx="338" cy="86" r="8" fill="#FFADAD"/>
+  </g>
+  <g fill="#2B2D42">
+    <circle cx="66" cy="86" r="1.6"/><circle cx="72" cy="86" r="1.6"/>
+    <circle cx="86" cy="84" r="1.6"/><circle cx="92" cy="84" r="1.6"/>
+    <circle cx="126" cy="85" r="1.6"/><circle cx="132" cy="85" r="1.6"/>
+    <circle cx="146" cy="86" r="1.6"/><circle cx="152" cy="86" r="1.6"/>
+    <circle cx="186" cy="84" r="1.6"/><circle cx="192" cy="84" r="1.6"/>
+    <circle cx="206" cy="86" r="1.6"/><circle cx="212" cy="86" r="1.6"/>
+    <circle cx="246" cy="86" r="1.6"/><circle cx="252" cy="86" r="1.6"/>
+    <circle cx="266" cy="84" r="1.6"/><circle cx="272" cy="84" r="1.6"/>
+    <circle cx="336" cy="84" r="1.4"/><circle cx="341" cy="84" r="1.4"/>
+  </g>
+  <g fill="none" stroke="#2B2D42" stroke-width="1.8" stroke-linecap="round">
+    <path d="M66 91q3 3 6 0M86 89q3 3 6 0M126 90q3 3 6 0M146 91q3 3 6 0M186 89q3 3 6 0M206 91q3 3 6 0M246 91q3 3 6 0M266 89q3 3 6 0M336 88q2.5 2.5 5 0"/>
+  </g>
+
+  <!-- road -->
+  <path d="M30 186h340" stroke="#ADB5BD" stroke-width="4" stroke-linecap="round" stroke-dasharray="22 14"/>
+</svg>

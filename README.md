@@ -1,34 +1,59 @@
 # Busload
 
-TODO: Delete this and the text below, and describe your gem
+<p align="center"><img src=".github/busload.svg" width="380" alt="A yellow bus full of small, smiling passengers"></p>
 
-Welcome to your new gem! In this directory, you'll find the files you need to be able to package up your Ruby library into a gem. Put your Ruby code in the file `lib/busload`. To experiment with that code, run `bin/console` for an interactive prompt.
+Busload puts Active Record work that would take many queries into one SQL statement, with a CTE for each piece. Today that means loading relations and their preloads:
+
+```ruby
+users = User.active.busload(posts: :comments)
+```
+
+```sql
+WITH "busload_0" AS (SELECT users.* FROM users WHERE active),
+     "busload_0/posts" AS (SELECT posts.* FROM posts WHERE user_id IN (SELECT id FROM "busload_0")),
+     "busload_0/posts/comments" AS (SELECT comments.* FROM comments WHERE post_id IN (SELECT id FROM "busload_0/posts"))
+SELECT ...
+```
+
+Busload needs Active Record 8+, Ruby 4+ and PostgreSQL.
 
 ## Installation
 
-TODO: Replace `UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG` with your gem name right after releasing it to RubyGems.org. Please do not do it earlier due to security reasons. Alternatively, replace this section with instructions to install your gem from git if you don't plan to release to RubyGems.org.
-
-Install the gem and add to the application's Gemfile by executing:
-
-```bash
-bundle add UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
-```
-
-If bundler is not being used to manage dependencies, install the gem by executing:
-
-```bash
-gem install UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
-```
+Busload hasn't been released yet.
 
 ## Usage
 
-TODO: Write usage instructions here
+`busload` works like `preload`, but loads the relation and everything it preloads at once, and returns the relation loaded. With no arguments, it uses the preloads already on the relation:
+
+```ruby
+User.active.busload(:profile, posts: :comments)
+User.active.includes(:posts).busload
+user.posts.busload(:comments)
+```
+
+`Busload.load` loads several relations in one statement and returns them, loaded, in order:
+
+```ruby
+users, posts, tags = Busload.load(User.active.preload(:posts), Post.recent, Tag.popular)
+```
+
+`eager_load`, and `includes` that becomes a JOIN, load as a JOIN inside the relation's CTE.
+
+Some preloads can't be planned before the statement runs. Active Record loads these afterwards, as it normally would, and Busload logs why at debug level:
+
+- polymorphic `belongs_to`
+- associations through other associations
+- scopes that take the owner as an argument
+- composite keys
+- preloads under a relation that's eager loaded or has a custom `select`
 
 ## Development
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake test` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
-
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+```bash
+docker compose up -d   # PostgreSQL on 127.0.0.1:55432
+bundle exec rake       # tests and RuboCop
+bin/console            # a development database with sample models and data
+```
 
 ## License
 
