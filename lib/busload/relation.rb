@@ -3,11 +3,13 @@
 module Busload
   # Adds #busload to every Active Record relation.
   module Relation
-    # Loads this relation along with +others+ in a single SQL statement.
+    # Loads the relation with +associations+ preloaded, along with any preloads
+    # it already has, in a single SQL statement, and returns it loaded.
     #
-    #   users, posts = User.active.busload(Post.recent)
-    def busload(*others)
-      Busload.load(self, *others)
+    #   User.active.busload(posts: :comments)
+    def busload(*associations)
+      relation = associations.empty? ? self : preload(*associations)
+      Busload.load(relation).first
     end
   end
 end
