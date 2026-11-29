@@ -8,7 +8,8 @@ Gem::Specification.new do |spec|
   spec.authors = ["Jason"]
 
   spec.summary = "Load many Active Record queries in a single SQL statement"
-  spec.description = "Busload packs multiple Active Record reads (and later writes) into one CTE-based SQL statement and unpacks the results into the right records."
+  spec.description = "Busload packs multiple Active Record reads (and later writes) into one " \
+                     "CTE-based SQL statement and unpacks the results into the right records."
   spec.license = "MIT"
   spec.required_ruby_version = ">= 4.0"
   spec.metadata["rubygems_mfa_required"] = "true"
