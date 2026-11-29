@@ -11,10 +11,11 @@ require "database_cleaner/active_record"
 
 # Defaults to the database in compose.yaml.
 ActiveRecord::Base.establish_connection(ENV.fetch("DATABASE_URL", "postgres://postgres@127.0.0.1:55432/busload_test"))
-ActiveSupport.test_order = :random
 
 require_relative "support/schema"
 require_relative "support/models"
+
+ActiveSupport.test_order = :random
 
 DatabaseCleaner.strategy = :transaction
 

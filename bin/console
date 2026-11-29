@@ -4,8 +4,20 @@
 require "bundler/setup"
 require "busload"
 
-# You can add fixtures and/or initialization code here to make experimenting
-# with your gem easier. You can also use a different console, if you like.
+# A development database on the Postgres in compose.yaml, with the test models
+# and some records to load. Its data lasts between sessions.
+ActiveRecord::Base.establish_connection("postgres://postgres@127.0.0.1:55432/busload_development")
+begin
+  ActiveRecord::Base.connection.verify!
+rescue ActiveRecord::NoDatabaseError
+  ActiveRecord::Tasks::DatabaseTasks.create(ActiveRecord::Base.connection_db_config)
+end
+
+require_relative "../test/support/schema" unless ActiveRecord::Base.connection.table_exists?(:users)
+require_relative "../test/support/models"
+require_relative "../test/support/seeds" if User.none?
+
+ActiveRecord::Base.logger = ActiveSupport::Logger.new($stdout)
 
 require "irb"
 IRB.start(__FILE__)

@@ -47,21 +47,31 @@ module Busload
 
     def add_preload(owner, preload)
       reflection = owner.model.reflect_on_association(preload.name)
-      return (@deferred[owner] ||= []) << preload unless whole_rows?(owner) && plannable?(reflection)
+      reason = owner_reason(owner) || association_reason(reflection)
+      return defer(owner, preload, reason) if reason
 
       add(owner.cte_for(reflection), preload.children)
     end
 
-    # Child CTEs select their keys from the owner's CTE by column name.
-    def whole_rows?(cte)
-      !cte.relation.eager_loading? && cte.relation.select_values.empty?
+    def defer(owner, preload, reason)
+      owner.model.logger&.debug { "Busload: #{owner.model.name}##{preload.name} loads separately: #{reason}" }
+      (@deferred[owner] ||= []) << preload
     end
 
-    def plannable?(reflection)
-      return false unless reflection
-      return false if reflection.polymorphic? || reflection.through_reflection?
+    # Child CTEs select their keys from the owner's CTE by column name.
+    def owner_reason(owner)
+      if owner.relation.eager_loading? then "its owner is eager loaded"
+      elsif owner.relation.select_values.any? then "its owner has a custom select"
+      end
+    end
 
-      !reflection.scope&.arity&.positive? && !reflection.join_foreign_key.is_a?(Array)
+    def association_reason(reflection)
+      if reflection.nil? then "there's no such association"
+      elsif reflection.polymorphic? then "it's polymorphic"
+      elsif reflection.through_reflection? then "it goes through another association"
+      elsif reflection.scope&.arity.to_i.positive? then "its scope depends on the owner"
+      elsif reflection.join_foreign_key.is_a?(Array) then "it has a composite key"
+      end
     end
 
     # Databases cut off long names, which could make two CTEs share one.
