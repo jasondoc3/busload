@@ -9,9 +9,22 @@ users = User.active.busload(posts: :comments)
 ```
 
 ```sql
-WITH "busload_0" AS (SELECT users.* FROM users WHERE active),
-     "busload_0/posts" AS (SELECT posts.* FROM posts WHERE user_id IN (SELECT id FROM "busload_0")),
-     "busload_0/posts/comments" AS (SELECT comments.* FROM comments WHERE post_id IN (SELECT id FROM "busload_0/posts"))
+WITH
+  "busload_0" AS (
+    SELECT users.*
+    FROM users
+    WHERE active
+  ),
+  "busload_0/posts" AS (
+    SELECT posts.*
+    FROM posts
+    WHERE user_id IN (SELECT id FROM "busload_0")
+  ),
+  "busload_0/posts/comments" AS (
+    SELECT comments.*
+    FROM comments
+    WHERE post_id IN (SELECT id FROM "busload_0/posts")
+  )
 SELECT ...
 ```
 
