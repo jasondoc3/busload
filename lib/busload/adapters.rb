@@ -3,8 +3,6 @@
 module Busload
   # Database-specific code: building and running Busload's statement.
   module Adapters
-    # Returns the adapter for +connection+, or raises Busload::Error when its
-    # database isn't supported.
     def self.for(connection)
       case connection.adapter_name
       when "PostgreSQL" then PostgreSQL.new(connection)

@@ -13,9 +13,8 @@ module Busload
 
       private
 
-      # Each CTE comes back as two columns: its rows in Postgres' record text
-      # format, so values arrive as the strings the adapter normally receives,
-      # and its column names.
+      # Rows come back in record text format, so values arrive as the strings
+      # the adapter normally receives.
       def statement_for(ctes)
         ctes = ctes.transform_keys { |name| @connection.quote_table_name(name) }
         definitions = ctes.map { |name, sql| "#{name} AS (#{sql})" }

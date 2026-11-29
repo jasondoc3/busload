@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 module Busload
-  # One CTE in a busload's statement: the relation it loads, its SQL, and
-  # how to load the relation from its rows. A CTE with an owner loads one of
-  # the owner's associations, selecting its keys from the owner's CTE:
+  # One CTE in a busload's statement. A CTE with an owner loads one of the
+  # owner's associations:
   #
   #   SELECT posts.* FROM posts WHERE posts.user_id IN (SELECT id FROM "busload_0")
   class CTE
@@ -27,26 +26,16 @@ module Busload
       relation.to_a
     end
 
-    def preloads
-      return [] if relation.skip_preloading_value
-
-      associations = relation.preload_values
-      associations += relation.includes_values unless relation.eager_loading?
-      Preload.list(associations)
-    end
-
     def preload_scope
       ActiveRecord::Relation::StrictLoadingScope if relation.strict_loading_value
     end
 
-    # Returns a CTE loading the association +reflection+ for this CTE's records.
     def cte_for(reflection)
       scope = preloader_for(reflection, [model.allocate], preload_scope).scope
       CTE.new(scope.where(keys_in(reflection)), "#{name}/#{reflection.name}", owner: self, reflection:)
     end
 
-    # Builds the records the way Relation#load does, minus preloading. Owners
-    # load before their associations, so the owner's records are ready.
+    # Owners load before their associations, so the owner's records are ready.
     def load(result)
       records = instantiate(result)
       apply_relation_options(records)
@@ -63,8 +52,6 @@ module Busload
       key.in(table.project(table[reflection.join_foreign_key]))
     end
 
-    # Active Record's preloader for one association, used to build the
-    # association's scope and to attach loaded records to their owners.
     def preloader_for(reflection, owners, scope)
       ActiveRecord::Associations::Preloader::Association.new(reflection.klass, owners, reflection, scope, nil, true)
     end
@@ -76,8 +63,8 @@ module Busload
       preloader.run
     end
 
-    # Turns the column-aliased rows of eager-load SQL back into records. Built
-    # and aliased the same way as the one behind to_sql, so the aliases match.
+    # Built and aliased the same way as the one behind to_sql, so the column
+    # aliases match.
     def join_dependency
       associations = relation.eager_load_values | relation.includes_values
       relation.construct_join_dependency(associations, Arel::Nodes::OuterJoin).tap do |join_dependency|
@@ -106,8 +93,7 @@ module Busload
       records.each { |record| record.strict_loading!(relation.strict_loading_value) }
     end
 
-    # Stores the records on the relation and marks it loaded, as Relation#load
-    # does after querying. Relation#load_records is protected, hence +send+.
+    # Relation#load_records is protected.
     def load_relation(records)
       relation.send(:load_records, records)
     end

@@ -7,10 +7,8 @@ require_relative "busload/errors"
 require_relative "busload/adapters"
 require_relative "busload/adapters/base"
 require_relative "busload/adapters/postgresql"
-require_relative "busload/preload"
 require_relative "busload/cte"
 require_relative "busload/plan"
-require_relative "busload/loader"
 require_relative "busload/relation"
 
 # Busload loads many Active Record relations, and their preloads, in a single
@@ -21,7 +19,9 @@ module Busload
   #
   #   users, posts = Busload.load(User.active.preload(:posts), Post.recent)
   def self.load(*relations)
-    Loader.new(relations).load
+    unloaded = relations.reject(&:loaded?)
+    Plan.new(unloaded).run if unloaded.any?
+    relations
   end
 end
 
