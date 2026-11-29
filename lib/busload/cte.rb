@@ -17,7 +17,6 @@ module Busload
       @reflection = reflection
       @sql = @relation.to_sql
       @join_dependency = join_dependency if @relation.eager_loading?
-      @deferred_preloads = []
     end
 
     def model
@@ -40,27 +39,10 @@ module Busload
       ActiveRecord::Relation::StrictLoadingScope if relation.strict_loading_value
     end
 
-    # Returns a CTE loading the association named +association_name+ for this
-    # CTE's records, or nil when it can't be loaded in the statement.
-    def cte_for(association_name)
-      reflection = model.reflect_on_association(association_name)
-      return unless preloadable? && plannable?(reflection)
-
+    # Returns a CTE loading the association +reflection+ for this CTE's records.
+    def cte_for(reflection)
       scope = preloader_for(reflection, [model.allocate], preload_scope).scope
-      CTE.new(scope.where(keys_in(reflection)), "#{name}/#{association_name}", owner: self, reflection:)
-    end
-
-    # Leaves +preload+ for Active Record to run after the busload.
-    def defer(preload)
-      @deferred_preloads << preload
-    end
-
-    def run_deferred_preloads
-      return if @deferred_preloads.empty?
-
-      ActiveRecord::Associations::Preloader.new(
-        records: records, associations: @deferred_preloads.map(&:argument), scope: preload_scope
-      ).call
+      CTE.new(scope.where(keys_in(reflection)), "#{name}/#{reflection.name}", owner: self, reflection:)
     end
 
     # Builds the records the way Relation#load does, minus preloading. Owners
@@ -74,18 +56,6 @@ module Busload
     end
 
     private
-
-    # Associations select their keys from this CTE by column name.
-    def preloadable?
-      !relation.eager_loading? && relation.select_values.empty?
-    end
-
-    def plannable?(reflection)
-      return false unless reflection
-      return false if reflection.polymorphic? || reflection.through_reflection?
-
-      !reflection.scope&.arity&.positive? && !reflection.join_foreign_key.is_a?(Array)
-    end
 
     def keys_in(reflection)
       table = Arel::Table.new(name)

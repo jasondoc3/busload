@@ -2,12 +2,13 @@
 
 module Busload
   # Loads relations and their preloads in one statement, with a CTE for each
-  # relation and preload. Preloads that can't be planned up front are deferred
-  # to Active Record.
+  # relation and preload. Preloads that can't be loaded in the statement are
+  # left for Active Record to run afterwards.
   class Loader
     def initialize(relations)
       @relations = relations
       @ctes = []
+      @deferred = Hash.new { |deferred, cte| deferred[cte] = [] }
     end
 
     def load
@@ -20,7 +21,7 @@ module Busload
         plan(cte, cte.preloads)
       end
       run
-      @ctes.each(&:run_deferred_preloads)
+      run_deferred
       @relations
     end
 
@@ -38,10 +39,26 @@ module Busload
     end
 
     def plan_preload(owner, preload)
-      cte = owner.cte_for(preload.name)
-      return owner.defer(preload) unless cte
+      reflection = owner.model.reflect_on_association(preload.name)
+      return @deferred[owner] << preload unless whole_rows?(owner) && plannable?(reflection)
 
+      cte = owner.cte_for(reflection)
       plan(cte, Preload.merge(cte.preloads + preload.children))
+    end
+
+    # An association's CTE selects its keys from the owner's CTE by column
+    # name, so the owner must select whole rows.
+    def whole_rows?(cte)
+      !cte.relation.eager_loading? && cte.relation.select_values.empty?
+    end
+
+    # The association's keys must be single columns known before any owner is
+    # loaded.
+    def plannable?(reflection)
+      return false unless reflection
+      return false if reflection.polymorphic? || reflection.through_reflection?
+
+      !reflection.scope&.arity&.positive? && !reflection.join_foreign_key.is_a?(Array)
     end
 
     def run
@@ -56,6 +73,14 @@ module Busload
     def ensure_names_fit(connection)
       too_long = @ctes.find { |cte| cte.name.bytesize > connection.max_identifier_length }
       raise Error, "Busload's CTE name #{too_long.name} is too long; preload fewer levels deep" if too_long
+    end
+
+    def run_deferred
+      @deferred.each do |cte, preloads|
+        ActiveRecord::Associations::Preloader.new(
+          records: cte.records, associations: preloads.map(&:argument), scope: cte.preload_scope
+        ).call
+      end
     end
   end
 end
