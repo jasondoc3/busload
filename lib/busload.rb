@@ -9,7 +9,6 @@ require_relative "busload/adapters/base"
 require_relative "busload/adapters/postgresql"
 require_relative "busload/preload"
 require_relative "busload/cte"
-require_relative "busload/association"
 require_relative "busload/loader"
 require_relative "busload/relation"
 

@@ -17,6 +17,7 @@ module Busload
       # format, so values arrive as the strings the adapter normally receives,
       # and its column names.
       def statement_for(ctes)
+        ctes = ctes.transform_keys { |name| @connection.quote_table_name(name) }
         definitions = ctes.map { |name, sql| "#{name} AS (#{sql})" }
         columns = ctes.keys.flat_map do |name|
           [
