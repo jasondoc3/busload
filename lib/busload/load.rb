@@ -46,11 +46,11 @@ module Busload
     end
 
     def add_preload(owner, preload)
-      reflection = owner.model.reflect_on_association(preload.name)
-      reason = owner_reason(owner) || association_reason(reflection)
+      association = Preloader::Association.new(owner.model, preload.name, owner.preload_scope)
+      reason = owner_reason(owner) || association.reason
       return defer(owner, preload, reason) if reason
 
-      add(owner.cte_for(reflection), preload.children)
+      add(owner.cte_for(association), preload.children)
     end
 
     def defer(owner, preload, reason)
@@ -62,15 +62,6 @@ module Busload
     def owner_reason(owner)
       if owner.relation.eager_loading? then "its owner is eager loaded"
       elsif owner.relation.select_values.any? then "its owner has a custom select"
-      end
-    end
-
-    def association_reason(reflection)
-      if reflection.nil? then "there's no such association"
-      elsif reflection.polymorphic? then "it's polymorphic"
-      elsif reflection.through_reflection? then "it goes through another association"
-      elsif reflection.scope&.arity.to_i.positive? then "its scope depends on the owner"
-      elsif reflection.join_foreign_key.is_a?(Array) then "it has a composite key"
       end
     end
 

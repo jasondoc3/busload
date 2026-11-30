@@ -9,12 +9,12 @@ module Busload
     class CTE
       attr_reader :relation, :name, :sql
 
-      def initialize(relation, name, owner: nil, reflection: nil)
+      def initialize(relation, name, owner: nil, association: nil)
         @proxy = relation if relation.is_a?(ActiveRecord::Associations::CollectionProxy)
         @relation = @proxy ? @proxy.scope : relation
         @name = name
         @owner = owner
-        @reflection = reflection
+        @association = association
         @sql = @relation.to_sql
         @join_dependency = join_dependency if @relation.eager_loading?
       end
@@ -31,9 +31,10 @@ module Busload
         ActiveRecord::Relation::StrictLoadingScope if relation.strict_loading_value
       end
 
-      def cte_for(reflection)
-        scope = preloader_for(reflection, [model.allocate], preload_scope).scope
-        CTE.new(scope.where(keys_in(reflection)), "#{name}/#{reflection.name}", owner: self, reflection:)
+      def cte_for(association)
+        table = Arel::Table.new(name)
+        relation = association.relation_for(table.project(table[association.reflection.join_foreign_key]))
+        CTE.new(relation, "#{name}/#{association.reflection.name}", owner: self, association:)
       end
 
       # Owners load before their associations, so the owner's records are ready.
@@ -47,21 +48,8 @@ module Busload
 
       private
 
-      def keys_in(reflection)
-        table = Arel::Table.new(name)
-        key = reflection.klass.arel_table[reflection.join_primary_key]
-        key.in(table.project(table[reflection.join_foreign_key]))
-      end
-
-      def preloader_for(reflection, owners, scope)
-        ActiveRecord::Associations::Preloader::Association.new(reflection.klass, owners, reflection, scope, nil, true)
-      end
-
       def attach_to_owner(records)
-        preloader = preloader_for(@reflection, @owner.records, @owner.preload_scope)
-        records.each { |record| preloader.set_inverse(record) }
-        preloader.load_records(records)
-        preloader.run
+        @association.attach(@owner.records, records)
       end
 
       # Built and aliased the same way as the one behind to_sql, so the column

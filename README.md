@@ -82,6 +82,16 @@ User.active.includes(:profile).busload(:posts)
 Busload.load(User.active.eager_load(:posts), Tag.popular)
 ```
 
+#### Records you already have
+
+`Busload::Preloader` is a drop-in for `ActiveRecord::Associations::Preloader`, preloading onto records you already have in one query:
+
+```ruby
+Busload::Preloader.new(records: users, associations: { posts: :comments }).call
+```
+
+Like Active Record's, it matches by the records' values in memory and skips associations already loaded. With `scope:`, `available_records:` or `associate_by_default: false`, it hands off to Active Record's preloader.
+
 #### Limitations
 
 These preloads load afterwards, with Active Record as usual. Busload logs why at debug level:
