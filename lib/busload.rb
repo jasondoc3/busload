@@ -11,6 +11,7 @@ require_relative "busload/load"
 require_relative "busload/load/cte"
 require_relative "busload/buffer"
 require_relative "busload/relation_methods"
+require_relative "busload/model_methods"
 
 # Busload puts Active Record work that would take many queries into one round
 # trip to the database.
@@ -76,4 +77,5 @@ end
 
 ActiveSupport.on_load(:active_record) do
   ActiveRecord::Relation.include(Busload::RelationMethods)
+  extend Busload::ModelMethods
 end

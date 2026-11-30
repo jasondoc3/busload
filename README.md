@@ -18,10 +18,11 @@ Busload hasn't been released yet.
 
 ### Loading
 
-`busload` loads a relation and its preloads in one query, instead of one per association, and returns it loaded:
+`busload` works like `preload`, but the relation loads with its preloads in one query, instead of one per association. It chains like any relation, and loads when its records are first needed:
 
 ```ruby
-users = User.active.busload(posts: :comments)
+users = User.active.busload(posts: :comments).order(:name)
+users.each { ... }  # one query
 ```
 
 ```sql
@@ -68,12 +69,17 @@ SELECT ...
 
 #### preload, includes and eager_load
 
-`busload` takes the same arguments as `preload`, and also loads any `preload` or `includes` already on the relation. `eager_load`, and `includes` that becomes a JOIN, stay a JOIN:
+`busload` takes the same arguments as `preload`, and also loads any `preload` or `includes` on the relation:
 
 ```ruby
 User.active.busload(:profile, posts: :comments)
-User.active.includes(:posts).busload
-User.active.eager_load(:posts).busload
+User.active.includes(:profile).busload(:posts)
+```
+
+`eager_load`, and `includes` that becomes a JOIN, stay a JOIN. Preloads under them load separately, so load them with `Busload.load` instead:
+
+```ruby
+Busload.load(User.active.eager_load(:posts), Tag.popular)
 ```
 
 #### Limitations

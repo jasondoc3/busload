@@ -3,13 +3,22 @@
 module Busload
   # Adds #busload to every Active Record relation.
   module RelationMethods
-    # Loads the relation with +associations+ preloaded, along with any preloads
-    # it already has, in a single SQL statement, and returns it loaded.
+    # Preloads +associations+, like +preload+, and makes the relation load,
+    # with every preload it has, in one query.
     #
-    #   User.active.busload(posts: :comments)
+    #   User.active.busload(posts: :comments).order(:name)
     def busload(*associations)
-      relation = associations.empty? ? self : preload(*associations)
-      Busload.load(relation).first
+      raise ArgumentError, "The method .busload() must contain arguments." if associations.empty?
+
+      preload(*associations).extending(Loading)
+    end
+
+    # Loads a relation through Busload.load.
+    module Loading
+      def load(&)
+        Busload.load(self) unless loaded?
+        super
+      end
     end
   end
 end

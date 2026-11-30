@@ -3,10 +3,11 @@
 require "test_helper"
 
 class TestRelationMethods < BusloadTest
-  test "busload preloads nested associations in one statement and returns the relation loaded" do
-    users = assert_queries_count(1) { User.order(:id).busload(:latest_post, posts: %i[user comments likes]) }
+  test "busload preloads nested associations, loading them in one statement" do
+    users = User.order(:id).busload(:latest_post, posts: %i[user comments likes])
 
-    assert_predicate users, :loaded?
+    assert_not_predicate users, :loaded?
+    assert_queries_count(1) { users.load }
     assert_no_queries do
       alice = users.first
       assert_equal @second, alice.latest_post
@@ -17,31 +18,48 @@ class TestRelationMethods < BusloadTest
     end
   end
 
-  test "busload with no arguments loads the preloads already on the relation" do
-    users = assert_queries_count(1) { User.order(:id).preload(:posts).busload }
+  test "busload chains like any relation" do
+    users = User.busload(posts: :comments).where(name: "Alice").order(:id)
 
-    assert_no_queries { assert_equal [@first, @second], users.first.posts.sort_by(&:id) }
+    alice = assert_queries_count(1) { users.to_a.sole }
+    assert_no_queries { assert_equal [@comment], alice.posts.find { |post| post == @first }.comments }
+  end
+
+  test "busload carries through queries that build on the relation" do
+    alice = assert_queries_count(1) { User.busload(:posts).find_by(name: "Alice") }
+
+    assert_no_queries { assert_equal [@first, @second], alice.posts.sort_by(&:id) }
+  end
+
+  test "busload needs arguments, like preload" do
+    assert_raises(ArgumentError) { User.all.busload }
   end
 
   test "busload casts values the way a normal load does" do
-    users = User.where(id: @alice.id).busload
+    alice = User.where(id: @alice.id).busload(:posts).first
 
-    assert_equal User.find(@alice.id).attributes, users.first.attributes
+    assert_equal User.find(@alice.id).attributes, alice.attributes
   end
 
-  test "busload loads includes that join, and eager_load, in the same statement" do
-    joined = assert_queries_count(1) { User.includes(:posts).where(posts: { title: "Third" }).busload }
-    eager = assert_queries_count(1) { User.order(:id).eager_load(posts: :comments).busload }
+  test "busload loads with the relation's preloads, includes and eager_load in the same statement" do
+    preloaded = User.order(:id).preload(:latest_post).busload(:posts)
+    joined = User.includes(:posts).where(posts: { title: "Third" }).busload(:posts)
+    eager = User.order(:id).eager_load(posts: :comments).busload(:posts)
 
+    assert_queries_count(1) { preloaded.load }
+    assert_queries_count(1) { joined.load }
+    assert_queries_count(1) { eager.load }
     assert_no_queries do
+      assert_equal @second, preloaded.first.latest_post
       assert_equal([[@bob, [@third]]], joined.map { |user| [user, user.posts.to_a] })
       assert_equal [@comment], eager.first.posts.find { |post| post == @first }.comments
     end
   end
 
   test "busload merges preloads of the same association" do
-    users = assert_queries_count(1) { User.where(id: @alice.id).preload(posts: :comments).busload(posts: :likes) }
+    users = User.where(id: @alice.id).preload(posts: :comments).busload(posts: :likes)
 
+    assert_queries_count(1) { users.load }
     assert_no_queries do
       post = users.first.posts.find { |each| each == @first }
       assert_equal [@comment], post.comments
@@ -51,13 +69,15 @@ class TestRelationMethods < BusloadTest
 
   test "busload carries strict loading and readonly onto the records" do
     strict = User.where(id: @alice.id).strict_loading.busload(:posts)
-    readonly = Post.readonly.busload
+    readonly = Post.readonly.busload(:user)
 
     assert_raises(ActiveRecord::StrictLoadingViolationError) { strict.first.posts.first.comments.to_a }
     assert readonly.all?(&:readonly?)
   end
 
   test "busload raises when a CTE name is too long for the database" do
-    assert_raises(Busload::Error) { User.all.busload(:posts_with_an_association_name_long_enough_to_go_past_the_limit) }
+    users = User.all.busload(:posts_with_an_association_name_long_enough_to_go_past_the_limit)
+
+    assert_raises(Busload::Error) { users.load }
   end
 end
