@@ -2,7 +2,7 @@
 
 <p align="center"><img src=".github/busload.svg" width="380" alt="A yellow bus full of small, smiling passengers"></p>
 
-Busload puts Active Record work that would take many queries into one SQL statement, with a CTE for each piece: loading relations with their preloads, and bulk writes.
+Busload puts Active Record work that would take many queries into one round trip to the database. A relation and everything it preloads load in one SQL statement:
 
 ```ruby
 users = User.active.busload(posts: :comments)
@@ -52,7 +52,7 @@ user.posts.busload(:comments)
 users, posts, tags = Busload.load(User.active.preload(:posts), Post.recent, Tag.popular)
 ```
 
-`eager_load`, and `includes` that becomes a JOIN, load as a JOIN inside the relation's CTE.
+`eager_load`, and `includes` that becomes a JOIN, stay a JOIN.
 
 Some preloads can't be planned before the statement runs. Active Record loads these afterwards, as it normally would, and Busload logs why at debug level:
 
@@ -64,7 +64,7 @@ Some preloads can't be planned before the statement runs. Active Record loads th
 
 ### Bulk writes
 
-`Busload.insert_all`, `upsert_all`, `update_all` and `delete_all` take the same arguments as Active Record's, plus the model or relation first. Inside `Busload.buffer_writes`, from anywhere in the code the block calls, they're held and sent as one statement when the block ends:
+`Busload.insert_all`, `upsert_all`, `update_all` and `delete_all` take the same arguments as Active Record's, plus the model or relation first. Inside `Busload.buffer_writes`, from anywhere in the code the block calls, they're held and sent together, in order, when the block ends:
 
 ```ruby
 Busload.buffer_writes do
@@ -76,13 +76,13 @@ end
 ```
 
 ```sql
-WITH
-  busload_0 AS (INSERT INTO posts ...),
-  busload_1 AS (INSERT INTO tags ... ON CONFLICT (name) DO UPDATE ...),
-  busload_2 AS (UPDATE users SET archived = TRUE WHERE id IN (...)),
-  busload_3 AS (DELETE FROM sessions WHERE id IN (...))
-SELECT 1
+INSERT INTO posts ...;
+INSERT INTO tags ... ON CONFLICT (name) DO UPDATE ...;
+UPDATE users SET archived = TRUE WHERE id IN (...);
+DELETE FROM sessions WHERE id IN (...)
 ```
+
+Postgres runs statements sent together as one transaction.
 
 Outside the block, they run right away and return what Active Record returns.
 
@@ -90,8 +90,6 @@ Until the block ends, nothing is written:
 
 - Buffered writes return `nil`. Work that needs the written rows goes in `Busload.after_flush`, which runs once they're sent.
 - Reads in the block see the database as it was.
-- Every write sees the same snapshot, so none sees another's rows, and the order they run in isn't guaranteed.
-- Writing the same row twice in one block has an unpredictable result.
 - If the block raises, nothing is written.
 - Blocks can't be nested.
 

@@ -12,8 +12,8 @@ require_relative "busload/load/cte"
 require_relative "busload/buffer"
 require_relative "busload/relation_methods"
 
-# Busload puts Active Record work that would take many queries into one SQL
-# statement, with a CTE for each piece.
+# Busload puts Active Record work that would take many queries into one round
+# trip to the database.
 module Busload
   # Loads every relation, and its preloads, in a single SQL statement and
   # returns them, loaded, in the order given.
@@ -26,10 +26,10 @@ module Busload
   end
 
   # Holds Busload's writes made in the block, from anywhere in the code it
-  # calls, and sends them as one statement when the block ends. Until then
+  # calls, and sends them together, in order, when the block ends. Until then
   # nothing is written, so reads in the block don't see the writes; work that
-  # needs them goes in Busload.after_flush. The writes must not touch the same
-  # row twice. If the block raises, nothing is written.
+  # needs them goes in Busload.after_flush. If the block raises, nothing is
+  # written.
   #
   #   Busload.buffer_writes do
   #     Busload.insert_all(Post, rows)

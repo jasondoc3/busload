@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module Busload
-  # The writes in a Busload.buffer_writes block, sent as one statement, with a
-  # CTE for each, when the block ends.
+  # The writes in a Busload.buffer_writes block, sent together in one round
+  # trip when the block ends.
   class Buffer
     KEY = :busload_buffer
 

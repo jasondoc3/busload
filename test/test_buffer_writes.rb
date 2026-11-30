@@ -3,7 +3,7 @@
 require "test_helper"
 
 class TestBufferWrites < BusloadTest
-  test "sends every write in the block as one statement when it ends" do
+  test "sends every write in the block in one round trip when it ends" do
     assert_queries_count(1) do
       Busload.buffer_writes do
         Busload.insert_all(Post, [{ user_id: @bob.id, title: "Fourth" }])
@@ -16,6 +16,16 @@ class TestBufferWrites < BusloadTest
     assert_equal %w[Updated Second Third Fourth], Post.order(:id).pluck(:title)
     assert_equal "Robert", @bob.reload.name
     assert_empty Comment.all
+  end
+
+  test "runs the writes in order, so later ones see earlier ones" do
+    Busload.buffer_writes do
+      Busload.insert_all(Post, [{ user_id: @bob.id, title: "Fourth" }])
+      Busload.update_all(Post.where(title: "Fourth"), title: "Fifth")
+      Busload.update_all(Post.where(title: "Fifth"), title: "Sixth")
+    end
+
+    assert_equal %w[First Second Third Sixth], Post.order(:id).pluck(:title)
   end
 
   test "updates and deletes the rows the relation matches, joins and limit included" do

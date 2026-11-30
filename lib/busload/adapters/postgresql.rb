@@ -11,10 +11,9 @@ module Busload
         row.each_slice(2).map { |records_json, columns_json| result_from(records_json, columns_json) }
       end
 
-      # Data-modifying CTEs run whether or not the statement selects from them.
+      # Statements sent together run in order, as one transaction.
       def write_all(statements)
-        ctes = statements.each_with_index.map { |sql, index| "busload_#{index} AS (#{sql})" }
-        @connection.exec_query("WITH #{ctes.join(", ")} SELECT 1", "Busload")
+        @connection.execute(statements.join(";\n"), "Busload Write All")
       end
 
       private
