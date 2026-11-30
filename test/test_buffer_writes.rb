@@ -67,6 +67,7 @@ class TestBufferWrites < BusloadTest
   test "writes run right away outside a block" do
     assert_equal 1, Busload.update_all(User.where(name: "Bob"), name: "Robert")
     assert_equal 1, Busload.delete_all(Comment.all)
+    assert_equal ["Fourth"], Busload.insert_all(Post, [{ title: "Fourth" }], returning: :title).rows.flatten
     assert_equal [[@bob.id]], Busload.upsert_all(User, [{ id: @bob.id, name: "Bobby" }]).rows
     assert_equal "Bobby", @bob.reload.name
   end
