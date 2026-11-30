@@ -14,6 +14,11 @@ module Busload
       def select_all(_ctes)
         raise NoMethodError, "#{self.class} must implement select_all"
       end
+
+      # Runs the write statements as one statement.
+      def write_all(_statements)
+        raise NoMethodError, "#{self.class} must implement write_all"
+      end
     end
   end
 end

@@ -7,8 +7,14 @@ module Busload
     # Builds and runs Busload's statement on PostgreSQL.
     class PostgreSQL < Base
       def select_all(ctes)
-        row = @connection.select_rows(statement_for(ctes), "Busload Load").first
+        row = @connection.select_rows(statement_for(ctes), "Busload").first
         row.each_slice(2).map { |records_json, columns_json| result_from(records_json, columns_json) }
+      end
+
+      # Data-modifying CTEs run whether or not the statement selects from them.
+      def write_all(statements)
+        ctes = statements.each_with_index.map { |sql, index| "busload_#{index} AS (#{sql})" }
+        @connection.exec_query("WITH #{ctes.join(", ")} SELECT 1", "Busload")
       end
 
       private

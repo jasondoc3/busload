@@ -7,12 +7,13 @@ require_relative "busload/errors"
 require_relative "busload/adapters"
 require_relative "busload/adapters/base"
 require_relative "busload/adapters/postgresql"
-require_relative "busload/cte"
-require_relative "busload/plan"
+require_relative "busload/load"
+require_relative "busload/load/cte"
+require_relative "busload/buffer"
 require_relative "busload/relation_methods"
 
-# Busload loads many Active Record relations, and their preloads, in a single
-# SQL statement, with a CTE for each relation and preload.
+# Busload puts Active Record work that would take many queries into one SQL
+# statement, with a CTE for each piece.
 module Busload
   # Loads every relation, and its preloads, in a single SQL statement and
   # returns them, loaded, in the order given.
@@ -20,8 +21,56 @@ module Busload
   #   users, posts = Busload.load(User.active.preload(:posts), Post.recent)
   def self.load(*relations)
     unloaded = relations.reject(&:loaded?)
-    Plan.new(unloaded).run if unloaded.any?
+    Load.new(unloaded).run if unloaded.any?
     relations
+  end
+
+  # Holds Busload's writes made in the block, from anywhere in the code it
+  # calls, and sends them as one statement when the block ends. Until then
+  # nothing is written, so reads in the block don't see the writes; work that
+  # needs them goes in Busload.after_flush. The writes must not touch the same
+  # row twice. If the block raises, nothing is written.
+  #
+  #   Busload.buffer_writes do
+  #     Busload.insert_all(Post, rows)
+  #     Busload.update_all(User.where(active: false), archived: true)
+  #   end
+  def self.buffer_writes(&)
+    Buffer.open(&)
+  end
+
+  # Runs the block after the buffered writes are sent, or right away outside
+  # Busload.buffer_writes.
+  def self.after_flush(&)
+    Buffer.current ? Buffer.current.after_flush(&) : yield
+  end
+
+  # Active Record's +insert_all+, buffered inside Busload.buffer_writes.
+  def self.insert_all(target, rows, **)
+    return target.insert_all(rows, **) unless Buffer.current
+
+    Buffer.current.insert_all(target, rows, on_duplicate: :skip, **)
+  end
+
+  # Active Record's +upsert_all+, buffered inside Busload.buffer_writes.
+  def self.upsert_all(target, rows, **)
+    return target.upsert_all(rows, **) unless Buffer.current
+
+    Buffer.current.insert_all(target, rows, on_duplicate: :update, **)
+  end
+
+  # Active Record's +update_all+, buffered inside Busload.buffer_writes.
+  def self.update_all(relation, updates)
+    return relation.update_all(updates) unless Buffer.current
+
+    Buffer.current.update_all(relation, updates)
+  end
+
+  # Active Record's +delete_all+, buffered inside Busload.buffer_writes.
+  def self.delete_all(relation)
+    return relation.delete_all unless Buffer.current
+
+    Buffer.current.delete_all(relation)
   end
 end
 
