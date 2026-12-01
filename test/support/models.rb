@@ -11,11 +11,19 @@ end
 class Post < ActiveRecord::Base
   belongs_to :user
   has_many :comments
+  has_many :notes, class_name: "PostNote", inverse_of: :post
   has_many :likes, as: :likeable
 end
 
 class Comment < ActiveRecord::Base
   belongs_to :post
+end
+
+# A comment whose callback reads its post, as callbacks that read the parent do.
+class PostNote < ActiveRecord::Base
+  self.table_name = "comments"
+  belongs_to :post
+  after_find { post }
 end
 
 class Like < ActiveRecord::Base

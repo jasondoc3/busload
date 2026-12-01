@@ -12,13 +12,22 @@ module Busload
       end
     end
 
-    def initialize(relations)
-      ensure_same_database(relations)
+    # A relation at the top of the statement. +preloader+, when given, is
+    # Active Record's preloader that attaches the records to owners already in
+    # memory, as with Busload::Preloader.
+    Root = Data.define(:relation, :preloader) do
+      def initialize(relation:, preloader: nil)
+        super
+      end
+    end
+
+    def initialize(roots)
+      ensure_same_database(roots.map(&:relation))
       @ctes = []
       @deferred = {}
 
-      relations.each_with_index do |relation, index|
-        add(CTE.new(relation, "busload_#{index}"))
+      roots.each_with_index do |root, index|
+        add(CTE.new(root.relation, "busload_#{index}", preloader: root.preloader))
       end
     end
 

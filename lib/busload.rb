@@ -24,7 +24,7 @@ module Busload
   #   users, posts = Busload.load(User.active.preload(:posts), Post.recent)
   def self.load(*relations)
     unloaded = relations.reject(&:loaded?)
-    Load.new(unloaded).run if unloaded.any?
+    Load.new(unloaded.map { |relation| Load::Root.new(relation:) }).run if unloaded.any?
     relations
   end
 

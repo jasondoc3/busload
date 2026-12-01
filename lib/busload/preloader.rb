@@ -26,9 +26,8 @@ module Busload
       return active_record_preloader(records, associations).call unless busloadable?
       return [] if empty?
 
-      loads = plan
-      Busload.load(*loads.map(&:last)) if loads.any?
-      loads.each { |association, owners, relation| association.attach(owners, relation.to_a) }
+      roots = plan
+      Load.new(roots).run if roots.any?
       []
     end
 
@@ -38,7 +37,8 @@ module Busload
       scope.nil? && @available_records.empty? && associate_by_default
     end
 
-    # The associations to load, as [association, owners, relation].
+    # The associations to load, each with the preloader that attaches them to
+    # their owners.
     def plan
       records.group_by(&:class).flat_map do |model, owners|
         preloads.filter_map { |name, nested| plan_preload(model, owners, name, nested) }
@@ -53,7 +53,9 @@ module Busload
       end
 
       owners = owners.reject { |owner| owner.association(name).loaded? }
-      [association, owners, relation_for(association, owners, nested)] if owners.any?
+      return if owners.empty?
+
+      Load::Root.new(relation: relation_for(association, owners, nested), preloader: association.preloader(owners))
     end
 
     def relation_for(association, owners, nested)

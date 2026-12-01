@@ -20,6 +20,12 @@ class TestPreloader < BusloadTest
     end
   end
 
+  test "sets the parent before the records' callbacks run" do
+    posts = Post.where(id: @first.id).to_a
+
+    assert_queries_count(1) { Busload::Preloader.new(records: posts, associations: :notes).call }
+  end
+
   test "preloads records of different models together" do
     alice = User.find(@alice.id)
     first = Post.find(@first.id)

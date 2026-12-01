@@ -27,19 +27,14 @@ module Busload
       # an Arel subquery.
       def relation_for(keys)
         key = reflection.klass.arel_table[reflection.join_primary_key]
-        active_record([@model.allocate]).scope.where(key.in(keys))
+        preloader([@model.allocate]).scope.where(key.in(keys))
       end
 
-      def attach(owners, records)
-        preloader = active_record(owners)
-        records.each { |record| preloader.set_inverse(record) }
-        preloader.load_records(records)
-        preloader.run
-      end
-
-      private
-
-      def active_record(owners)
+      # Active Record's preloader for this association on +owners+. Busload
+      # links each loaded record to its owner with +set_inverse+ while
+      # instantiating it, then attaches the records with +load_records+ and
+      # +run+.
+      def preloader(owners)
         ActiveRecord::Associations::Preloader::Association.new(reflection.klass, owners, reflection, @scope, nil, true)
       end
     end

@@ -18,6 +18,10 @@ class TestRelationMethods < BusloadTest
     end
   end
 
+  test "busload sets the parent before the records' callbacks run" do
+    assert_queries_count(1) { User.where(id: @alice.id).busload(posts: :notes).load }
+  end
+
   test "busload chains like any relation" do
     users = User.busload(posts: :comments).where(name: "Alice").order(:id)
 

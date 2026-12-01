@@ -9,12 +9,15 @@ module Busload
     class CTE
       attr_reader :relation, :name, :sql
 
-      def initialize(relation, name, owner: nil, association: nil)
+      # +preloader+ attaches the records to their owners, for a CTE whose
+      # owners are already loaded, as with Busload::Preloader.
+      def initialize(relation, name, owner: nil, association: nil, preloader: nil)
         @proxy = relation if relation.is_a?(ActiveRecord::Associations::CollectionProxy)
         @relation = @proxy ? @proxy.scope : relation
         @name = name
         @owner = owner
         @association = association
+        @preloader = preloader
         @sql = @relation.to_sql
         @join_dependency = join_dependency if @relation.eager_loading?
       end
@@ -37,19 +40,24 @@ module Busload
         CTE.new(relation, "#{name}/#{association.reflection.name}", owner: self, association:)
       end
 
-      # Owners load before their associations, so the owner's records are ready.
       def load(result)
         records = instantiate(result)
         apply_relation_options(records)
         load_relation(records)
         load_proxy(records) if @proxy
-        attach_to_owner(records) if @owner
+        attach(records) if preloader
       end
 
       private
 
-      def attach_to_owner(records)
-        @association.attach(@owner.records, records)
+      # Owners load before their associations, so the owner's records are ready.
+      def preloader
+        @preloader ||= @owner && @association.preloader(@owner.records)
+      end
+
+      def attach(records)
+        preloader.load_records(records)
+        preloader.run
       end
 
       # Built and aliased the same way as the one behind to_sql, so the column
@@ -69,10 +77,14 @@ module Busload
         end
       end
 
+      # Links the record to its owner before its callbacks run, as Active
+      # Record does.
       def assign_inverse(record)
-        return unless relation.is_a?(ActiveRecord::AssociationRelation)
-
-        relation.proxy_association.set_inverse_instance_from_queries(record)
+        if preloader
+          preloader.set_inverse(record)
+        elsif relation.is_a?(ActiveRecord::AssociationRelation)
+          relation.proxy_association.set_inverse_instance_from_queries(record)
+        end
       end
 
       def apply_relation_options(records)
