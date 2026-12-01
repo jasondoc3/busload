@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-30
+
+- Fixed error for deeply nested or long-named preloads
+
 ## [0.1.0] - 2026-11-30
 
 - Initial release
