@@ -73,6 +73,14 @@ class TestPreloader < BusloadTest
     end
   end
 
+  test "preloads under associations already loaded" do
+    alice = User.find(@alice.id)
+    alice.posts.load
+
+    assert_queries_count(1) { Busload::Preloader.new(records: [alice], associations: { posts: :comments }).call }
+    assert_no_queries { assert_equal [@comment], alice.posts.find { |post| post == @first }.comments }
+  end
+
   test "does nothing for no records" do
     assert_no_queries { Busload::Preloader.new(records: [], associations: :posts).call }
   end

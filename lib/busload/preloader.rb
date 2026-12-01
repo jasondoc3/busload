@@ -26,8 +26,9 @@ module Busload
       return active_record_preloader(records, associations).call unless busloadable?
       return [] if empty?
 
-      roots = plan
-      Load.new(roots).run if roots.any?
+      @roots = []
+      plan(records, associations)
+      Load.new(@roots).run if @roots.any?
       []
     end
 
@@ -37,35 +38,34 @@ module Busload
       scope.nil? && @available_records.empty? && associate_by_default
     end
 
-    # The associations to load, each with the preloader that attaches them to
-    # their owners.
-    def plan
-      records.group_by(&:class).flat_map do |model, owners|
-        preloads.filter_map { |name, nested| plan_preload(model, owners, name, nested) }
+    def plan(records, associations)
+      records.group_by(&:class).each do |model, owners|
+        preloads(associations).each { |name, nested| plan_preload(model, owners, name, nested) }
       end
     end
 
     def plan_preload(model, owners, name, nested)
       association = Association.new(model, name)
-      if (reason = association.reason)
-        association.log_loads_separately(reason)
-        active_record_preloader(owners, name => nested).call
-        return
-      end
+      return load_separately(association, owners, name, nested) if association.reason
 
-      owners = owners.reject { |owner| owner.association(name).loaded? }
-      return if owners.empty?
-
-      Load::Root.new(relation: relation_for(association, owners, nested), preloader: association.preloader(owners))
+      loaded, unloaded = owners.partition { |owner| owner.association(name).loaded? }
+      plan(loaded.flat_map { |owner| Array(owner.association(name).target) }, nested)
+      @roots << root_for(association, unloaded, nested) if unloaded.any?
     end
 
-    def relation_for(association, owners, nested)
+    def load_separately(association, owners, name, nested)
+      association.log_loads_separately(association.reason)
+      active_record_preloader(owners, name => nested).call
+    end
+
+    def root_for(association, owners, nested)
       keys = owners.filter_map { |owner| owner[association.reflection.join_foreign_key] }.uniq
       relation = association.relation_for(keys)
-      nested.empty? ? relation : relation.preload(nested)
+      relation = relation.preload(nested) if nested.any?
+      Load::Root.new(relation:, preloader: association.preloader(owners))
     end
 
-    def preloads
+    def preloads(associations)
       flatten(associations).group_by(&:first).map do |name, same|
         [name, same.filter_map(&:last)]
       end

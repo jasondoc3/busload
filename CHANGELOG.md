@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Fixed `Busload::Preloader` skipping nested preloads under associations already loaded
+
 ## [0.1.1] - 2026-11-30
 
 - Fixed error for deeply nested or long-named preloads
