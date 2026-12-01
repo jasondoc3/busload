@@ -35,6 +35,7 @@ WITH
     SELECT users.*
     FROM users
     WHERE active
+    ORDER BY name
   ),
   "busload_0/posts" AS (
     SELECT posts.*
@@ -46,7 +47,9 @@ WITH
     FROM comments
     WHERE post_id IN (SELECT id FROM "busload_0/posts")
   )
-SELECT ...
+SELECT 0, t::text FROM "busload_0" t
+UNION ALL SELECT 1, t::text FROM "busload_0/posts" t
+UNION ALL SELECT 2, t::text FROM "busload_0/posts/comments" t
 ```
 
 Works on associations too:
@@ -68,7 +71,9 @@ WITH
   "busload_0" AS (SELECT users.* FROM users WHERE active),
   "busload_1" AS (SELECT posts.* FROM posts ORDER BY id DESC LIMIT 10),
   "busload_2" AS (SELECT tags.* FROM tags WHERE popular)
-SELECT ...
+SELECT 0, t::text FROM "busload_0" t
+UNION ALL SELECT 1, t::text FROM "busload_1" t
+UNION ALL SELECT 2, t::text FROM "busload_2" t
 ```
 
 #### preload, includes and eager_load
