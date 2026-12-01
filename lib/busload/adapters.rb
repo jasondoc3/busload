@@ -2,7 +2,7 @@
 
 module Busload
   # Database-specific code: building and running Busload's statement.
-  module Adapters
+  module Adapters # :nodoc: all
     def self.for(connection)
       case connection.adapter_name
       when "PostgreSQL" then PostgreSQL.new(connection)

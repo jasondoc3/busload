@@ -4,7 +4,7 @@ module Busload
   class Preloader
     # One association of a model to preload, built on Active Record's preloader
     # for one association.
-    class Association
+    class Association # :nodoc:
       attr_reader :reflection
 
       def initialize(model, name, scope = nil)

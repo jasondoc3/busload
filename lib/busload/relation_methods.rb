@@ -14,7 +14,7 @@ module Busload
     end
 
     # Loads a relation through Busload.load.
-    module Loading
+    module Loading # :nodoc:
       def load(&)
         Busload.load(self) unless loaded?
         super

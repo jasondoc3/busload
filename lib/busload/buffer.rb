@@ -3,7 +3,7 @@
 module Busload
   # The writes in a Busload.buffer_writes block, sent together in one round
   # trip when the block ends.
-  class Buffer
+  class Buffer # :nodoc:
     KEY = :busload_buffer
 
     def self.current

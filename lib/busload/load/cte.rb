@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Busload
-  class Load
+  class Load # :nodoc: all
     # One CTE in a busload's statement. A CTE with an owner loads one of the
     # owner's associations:
     #

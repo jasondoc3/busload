@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Busload
-  module Adapters
+  module Adapters # :nodoc: all
     # The base for every adapter.
     class Base
       def initialize(connection)

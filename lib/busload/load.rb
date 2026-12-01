@@ -3,7 +3,7 @@
 module Busload
   # The CTEs a busload's statement loads, and the preloads left for Active
   # Record to run afterwards.
-  class Load
+  class Load # :nodoc: all
     # An association to preload, and the preloads under it.
     Preload = Data.define(:name, :children) do
       # As an argument to Active Record's +preload+.

@@ -3,7 +3,7 @@
 require "pg"
 
 module Busload
-  module Adapters
+  module Adapters # :nodoc: all
     # Builds and runs Busload's statement on PostgreSQL.
     class PostgreSQL < Base
       def select_all(ctes)
