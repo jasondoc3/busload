@@ -109,6 +109,7 @@ These preloads load afterwards, with Active Record as usual. Busload logs why at
 - associations through other associations
 - scopes that take the owner as an argument
 - composite keys
+- keys whose column types differ, like a `uuid` id and a `varchar` foreign key
 - preloads under a relation that's eager loaded or has a custom `select`
 
 ### Bulk writes

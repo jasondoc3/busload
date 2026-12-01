@@ -12,6 +12,7 @@ class Post < ActiveRecord::Base
   belongs_to :user
   has_many :comments
   has_many :notes, class_name: "PostNote", inverse_of: :post
+  has_many :links
   has_many :likes, as: :likeable
 end
 
@@ -24,6 +25,11 @@ class PostNote < ActiveRecord::Base
   self.table_name = "comments"
   belongs_to :post
   after_find { post }
+end
+
+# Its post_id is a string, so its key type doesn't match posts.id.
+class Link < ActiveRecord::Base
+  belongs_to :post
 end
 
 class Like < ActiveRecord::Base

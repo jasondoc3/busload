@@ -20,7 +20,7 @@ module Busload
         elsif reflection.polymorphic? then "it's polymorphic"
         elsif reflection.through_reflection? then "it goes through another association"
         elsif reflection.scope&.arity.to_i.positive? then "its scope depends on the owner"
-        elsif reflection.join_foreign_key.is_a?(Array) then "it has a composite key"
+        else key_reason
         end
       end
 
@@ -45,6 +45,15 @@ module Busload
       end
 
       private
+
+      def key_reason
+        if reflection.join_foreign_key.is_a?(Array)
+          "it has a composite key"
+        elsif @model.columns_hash[reflection.join_foreign_key]&.sql_type !=
+              reflection.klass.columns_hash[reflection.join_primary_key]&.sql_type
+          "its key types don't match"
+        end
+      end
 
       # Styled like the names on Active Record's SQL log lines.
       def log_name

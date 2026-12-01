@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- Fixed error for associations whose key column types differ
 - Fixed `Busload::Preloader` skipping nested preloads under associations already loaded
 
 ## [0.1.1] - 2026-11-30

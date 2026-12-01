@@ -21,6 +21,10 @@ ActiveRecord::Schema.define do
     t.string :body
   end
 
+  create_table :links, force: :cascade do |t|
+    t.string :post_id
+  end
+
   create_table :likes, force: :cascade do |t|
     t.references :likeable, polymorphic: true
   end

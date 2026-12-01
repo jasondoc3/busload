@@ -28,6 +28,12 @@ class TestRelationMethods < BusloadTest
     assert_includes log, "User#comments loads separately because it goes through another association"
   end
 
+  test "busload leaves associations whose key types differ to Active Record" do
+    link = Link.create!(post_id: @first.id.to_s)
+
+    assert_equal [link], Post.where(id: @first.id).busload(:links).first.links
+  end
+
   test "busload chains like any relation" do
     users = User.busload(posts: :comments).where(name: "Alice").order(:id)
 
