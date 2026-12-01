@@ -6,7 +6,7 @@ Many Active Record queries, one round trip
 
 ## Requirements
 
-- Ruby 3.2+
+- Ruby 3.3+
 - Active Record 8.0+
 - PostgreSQL, with the `pg` gem
 

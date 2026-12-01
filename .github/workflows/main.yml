@@ -13,12 +13,18 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    name: Ruby ${{ matrix.ruby }}
+    name: Ruby ${{ matrix.ruby }}, ${{ matrix.gemfile }}
     strategy:
       matrix:
-        ruby:
-          - '3.2.11'
-          - '4.0.10'
+        include:
+          - ruby: '3.3.14'
+            gemfile: gemfiles/activerecord80.gemfile
+          - ruby: '3.4.13'
+            gemfile: Gemfile
+          - ruby: '4.0.10'
+            gemfile: Gemfile
+    env:
+      BUNDLE_GEMFILE: ${{ matrix.gemfile }}
 
     # Matches compose.yaml, so the tests' default database URL works.
     services:
