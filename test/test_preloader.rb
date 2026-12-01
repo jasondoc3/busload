@@ -26,6 +26,12 @@ class TestPreloader < BusloadTest
     assert_queries_count(1) { Busload::Preloader.new(records: posts, associations: :notes).call }
   end
 
+  test "logs what Active Record loads instead" do
+    log = capture_log { Busload::Preloader.new(records: [@alice], associations: :comments).call }
+
+    assert_includes log, "User#comments loads separately because it goes through another association"
+  end
+
   test "preloads records of different models together" do
     alice = User.find(@alice.id)
     first = Post.find(@first.id)

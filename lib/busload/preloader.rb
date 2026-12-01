@@ -47,7 +47,8 @@ module Busload
 
     def plan_preload(model, owners, name, nested)
       association = Association.new(model, name)
-      if association.reason
+      if (reason = association.reason)
+        association.log_loads_separately(reason)
         active_record_preloader(owners, name => nested).call
         return
       end

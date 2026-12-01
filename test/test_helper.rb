@@ -36,4 +36,17 @@ class BusloadTest < ActiveSupport::TestCase
   end
 
   teardown { DatabaseCleaner.clean }
+
+  private
+
+  # What Active Record's logger writes in the block, at debug level.
+  def capture_log
+    io = StringIO.new
+    old_logger = ActiveRecord::Base.logger
+    ActiveRecord::Base.logger = Logger.new(io, level: :debug)
+    yield
+    io.string
+  ensure
+    ActiveRecord::Base.logger = old_logger
+  end
 end

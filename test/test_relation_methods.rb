@@ -22,6 +22,12 @@ class TestRelationMethods < BusloadTest
     assert_queries_count(1) { User.where(id: @alice.id).busload(posts: :notes).load }
   end
 
+  test "busload logs what Active Record loads instead" do
+    log = capture_log { User.busload(:comments).load }
+
+    assert_includes log, "User#comments loads separately because it goes through another association"
+  end
+
   test "busload chains like any relation" do
     users = User.busload(posts: :comments).where(name: "Alice").order(:id)
 

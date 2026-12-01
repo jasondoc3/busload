@@ -57,13 +57,13 @@ module Busload
     def add_preload(owner, preload)
       association = Preloader::Association.new(owner.model, preload.name, owner.preload_scope)
       reason = owner_reason(owner) || association.reason
-      return defer(owner, preload, reason) if reason
+      return defer(owner, preload, association, reason) if reason
 
       add(owner.cte_for(association), preload.children)
     end
 
-    def defer(owner, preload, reason)
-      owner.model.logger&.debug { "Busload: #{owner.model.name}##{preload.name} loads separately: #{reason}" }
+    def defer(owner, preload, association, reason)
+      association.log_loads_separately(reason)
       (@deferred[owner] ||= []) << preload
     end
 

@@ -9,6 +9,7 @@ module Busload
 
       def initialize(model, name, scope = nil)
         @model = model
+        @name = name
         @reflection = model.reflect_on_association(name)
         @scope = scope
       end
@@ -21,6 +22,11 @@ module Busload
         elsif reflection.scope&.arity.to_i.positive? then "its scope depends on the owner"
         elsif reflection.join_foreign_key.is_a?(Array) then "it has a composite key"
         end
+      end
+
+      # Logs, at debug level, that Active Record loads the association instead.
+      def log_loads_separately(reason)
+        @model.logger&.debug { "  #{log_name} #{@model.name}##{@name} loads separately because #{reason}" }
       end
 
       # The association's records whose key is in +keys+: a list of values, or
@@ -36,6 +42,13 @@ module Busload
       # +run+.
       def preloader(owners)
         ActiveRecord::Associations::Preloader::Association.new(reflection.klass, owners, reflection, @scope, nil, true)
+      end
+
+      private
+
+      # Styled like the names on Active Record's SQL log lines.
+      def log_name
+        ActiveSupport::LogSubscriber.colorize_logging ? "\e[1m\e[36mBusload\e[0m" : "Busload"
       end
     end
   end
