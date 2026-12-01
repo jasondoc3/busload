@@ -42,6 +42,11 @@ module Busload
     Buffer.open(&)
   end
 
+  # Whether writes are being held by Busload.buffer_writes.
+  def self.buffering_writes?
+    !Buffer.current.nil?
+  end
+
   # Runs the block after the buffered writes are sent, or right away outside
   # Busload.buffer_writes.
   def self.after_flush(&)
@@ -53,6 +58,14 @@ module Busload
     return target.insert_all(rows, **) unless Buffer.current
 
     Buffer.current.insert_all(target, rows, on_duplicate: :skip, **)
+  end
+
+  # Active Record's +insert_all!+, buffered inside Busload.buffer_writes. A
+  # duplicate raises when the buffered writes are sent.
+  def self.insert_all!(target, rows, **)
+    return target.insert_all!(rows, **) unless Buffer.current
+
+    Buffer.current.insert_all(target, rows, on_duplicate: :raise, **)
   end
 
   # Active Record's +upsert_all+, buffered inside Busload.buffer_writes.

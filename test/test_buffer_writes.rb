@@ -82,6 +82,31 @@ class TestBufferWrites < BusloadTest
     assert_equal "Bobby", @bob.reload.name
   end
 
+  test "buffering_writes? is true only inside a block" do
+    assert_not Busload.buffering_writes?
+    assert(Busload.buffer_writes { Busload.buffering_writes? })
+    assert_not Busload.buffering_writes?
+  end
+
+  test "insert_all! raises on a duplicate when the writes are sent, writing nothing" do
+    # The savepoint keeps the test's transaction usable after the error.
+    assert_raises(ActiveRecord::RecordNotUnique) do
+      Post.transaction(requires_new: true) do
+        Busload.buffer_writes do
+          assert_nil Busload.insert_all!(Post, [{ user_id: @bob.id, title: "Fourth" }])
+          Busload.insert_all!(Post, [{ id: @first.id, title: "Duplicate" }])
+        end
+      end
+    end
+
+    assert_equal %w[First Second Third], Post.order(:id).pluck(:title)
+  end
+
+  test "insert_all! runs right away outside a block" do
+    assert_equal ["Fourth"], Busload.insert_all!(Post, [{ title: "Fourth" }], returning: :title).rows.flatten
+    assert_raises(ActiveRecord::RecordNotUnique) { Busload.insert_all!(Post, [{ id: @first.id, title: "Duplicate" }]) }
+  end
+
   test "returns the block's value" do
     assert_equal(:done, Busload.buffer_writes { :done })
   end

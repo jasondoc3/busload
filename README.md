@@ -106,7 +106,7 @@ These preloads load afterwards, with Active Record as usual. Busload logs why at
 
 Imports and syncs often make several bulk writes in a row, each its own round trip. Buffering sends them in one, as one transaction.
 
-`Busload.insert_all`, `upsert_all`, `update_all` and `delete_all` take Active Record's arguments, with the model or relation first. Inside `Busload.buffer_writes`, they're held until the block ends, then sent together, in order:
+`Busload.insert_all`, `insert_all!`, `upsert_all`, `update_all` and `delete_all` take Active Record's arguments, with the model or relation first. Inside `Busload.buffer_writes`, they're held until the block ends, then sent together, in order:
 
 ```ruby
 Busload.buffer_writes do
@@ -132,6 +132,8 @@ Until the block ends, nothing is written:
 - Reads in the block don't see them.
 - If the block raises, nothing is written.
 - Blocks can't be nested.
+
+`Busload.buffering_writes?` tells you whether you're inside one.
 
 To act once the writes are sent, use `Busload.after_flush`. Outside a block, it runs immediately:
 
