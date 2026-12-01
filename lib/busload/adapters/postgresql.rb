@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "pg"
-
 module Busload
   module Adapters # :nodoc: all
     # Builds and runs Busload's statement on PostgreSQL.
