@@ -12,16 +12,10 @@ Many Active Record queries, one round trip
 
 ## Installation
 
-Add Busload to your Gemfile:
-
-```bash
-bundle add busload
-```
-
-In a Rails app, Bundler requires Busload, and it's ready once Active Record loads. Elsewhere, require it yourself:
+Add this line to your application’s Gemfile:
 
 ```ruby
-require "busload"
+gem "busload"
 ```
 
 ## Usage
