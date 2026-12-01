@@ -33,7 +33,6 @@ module Busload
 
     def run
       @ctes.first.model.with_connection do |connection|
-        ensure_names_fit(connection)
         results = Adapters.for(connection).select_all(@ctes.to_h { |cte| [cte.name, cte.sql] })
         @ctes.zip(results) { |cte, result| cte.load(result) }
       end
@@ -72,12 +71,6 @@ module Busload
       if owner.relation.eager_loading? then "its owner is eager loaded"
       elsif owner.relation.select_values.any? then "its owner has a custom select"
       end
-    end
-
-    # Databases cut off long names, which could make two CTEs share one.
-    def ensure_names_fit(connection)
-      too_long = @ctes.find { |cte| cte.name.bytesize > connection.max_identifier_length }
-      raise Error, "Busload's CTE name #{too_long.name} is too long; preload fewer levels deep" if too_long
     end
 
     # Includes that become a JOIN load with the relation, not as preloads.

@@ -37,19 +37,19 @@ WITH
     WHERE active
     ORDER BY name
   ),
-  "busload_0/posts" AS (
+  "busload_0_1" AS (
     SELECT posts.*
     FROM posts
     WHERE user_id IN (SELECT id FROM "busload_0")
   ),
-  "busload_0/posts/comments" AS (
+  "busload_0_1_1" AS (
     SELECT comments.*
     FROM comments
-    WHERE post_id IN (SELECT id FROM "busload_0/posts")
+    WHERE post_id IN (SELECT id FROM "busload_0_1")
   )
 SELECT 0, t::text FROM "busload_0" t
-UNION ALL SELECT 1, t::text FROM "busload_0/posts" t
-UNION ALL SELECT 2, t::text FROM "busload_0/posts/comments" t
+UNION ALL SELECT 1, t::text FROM "busload_0_1" t
+UNION ALL SELECT 2, t::text FROM "busload_0_1_1" t
 ```
 
 Works on associations too:

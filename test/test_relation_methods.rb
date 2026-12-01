@@ -85,9 +85,10 @@ class TestRelationMethods < BusloadTest
     assert readonly.all?(&:readonly?)
   end
 
-  test "busload raises when a CTE name is too long for the database" do
-    users = User.all.busload(:posts_with_an_association_name_long_enough_to_go_past_the_limit)
+  test "busload loads associations with long names" do
+    users = User.where(id: @alice.id).busload(:posts_with_an_association_name_long_enough_to_go_past_the_limit)
 
-    assert_raises(Busload::Error) { users.load }
+    alice = assert_queries_count(1) { users.to_a.sole }
+    assert_equal [@first, @second], alice.posts_with_an_association_name_long_enough_to_go_past_the_limit.sort_by(&:id)
   end
 end

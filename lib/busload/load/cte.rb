@@ -18,6 +18,7 @@ module Busload
         @owner = owner
         @association = association
         @preloader = preloader
+        @children = 0
         @sql = @relation.to_sql
         @join_dependency = join_dependency if @relation.eager_loading?
       end
@@ -37,7 +38,7 @@ module Busload
       def cte_for(association)
         table = Arel::Table.new(name)
         relation = association.relation_for(table.project(table[association.reflection.join_foreign_key]))
-        CTE.new(relation, "#{name}/#{association.reflection.name}", owner: self, association:)
+        CTE.new(relation, "#{name}_#{@children += 1}", owner: self, association:)
       end
 
       def load(result)
