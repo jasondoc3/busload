@@ -14,4 +14,6 @@ gem "rubocop", "~> 1.21"
 
 gem "pg"
 
+gem "activerecord-postgis-adapter"
+
 gem "database_cleaner-active_record"

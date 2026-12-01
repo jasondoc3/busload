@@ -8,6 +8,7 @@ require "minitest/pride"
 require "active_support/test_case"
 require "active_record/testing/query_assertions"
 require "database_cleaner/active_record"
+require "activerecord-postgis-adapter"
 
 # Defaults to the database in compose.yaml.
 ActiveRecord::Base.establish_connection(ENV.fetch("DATABASE_URL", "postgres://postgres@127.0.0.1:55432/busload_test"))

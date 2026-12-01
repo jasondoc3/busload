@@ -39,3 +39,13 @@ end
 class OtherDatabaseUser < OtherDatabaseRecord
   self.table_name = "users"
 end
+
+# Uses PostGIS's adapter, which subclasses Active Record's PostgreSQL adapter.
+class PostGISRecord < ActiveRecord::Base
+  self.abstract_class = true
+  establish_connection(ActiveRecord::Base.connection_db_config.configuration_hash.merge(adapter: "postgis"))
+end
+
+class PostGISUser < PostGISRecord
+  self.table_name = "users"
+end
