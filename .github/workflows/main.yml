@@ -17,6 +17,7 @@ jobs:
     strategy:
       matrix:
         ruby:
+          - '3.2.11'
           - '4.0.10'
 
     # Matches compose.yaml, so the tests' default database URL works.
