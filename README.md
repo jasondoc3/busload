@@ -6,13 +6,23 @@ Many Active Record queries, one round trip
 
 ## Requirements
 
-- Ruby 4.0+
+- Ruby 3.2+
 - Active Record 8.0+
-- PostgreSQL
+- PostgreSQL, with the `pg` gem
 
 ## Installation
 
-Busload hasn't been released yet.
+Add Busload to your Gemfile:
+
+```bash
+bundle add busload
+```
+
+In a Rails app, Bundler requires Busload, and it's ready once Active Record loads. Elsewhere, require it yourself:
+
+```ruby
+require "busload"
+```
 
 ## Usage
 
