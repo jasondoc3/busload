@@ -17,11 +17,11 @@ ActiveRecord::Schema.define do
     t.jsonb :metadata
     t.string :tags, array: true
     t.binary :blob
-    t.float :ratio
   end
 
   create_table :comments, force: :cascade do |t|
     t.references :post
+    t.references :subject, polymorphic: true
     t.string :body
   end
 

@@ -40,6 +40,12 @@ module Busload
       run_deferred
     end
 
+    # The records this loaded with every column, which Active Record can
+    # reuse as they are.
+    def complete_records
+      @ctes.select(&:columns).flat_map(&:records)
+    end
+
     private
 
     def ensure_same_database(relations)
@@ -95,9 +101,10 @@ module Busload
     end
 
     def run_deferred
+      available_records = complete_records
       @deferred.each do |cte, preloads|
         ActiveRecord::Associations::Preloader.new(
-          records: cte.records, associations: preloads.map(&:argument), scope: cte.preload_scope
+          records: cte.records, associations: preloads.map(&:argument), scope: cte.preload_scope, available_records:
         ).call
       end
     end

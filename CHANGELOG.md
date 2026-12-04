@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 - Fixed slow loads of rows with long values that need no quoting, such as base64-encoded ciphertext
+- Associations Active Record loads instead, such as polymorphic ones, reuse the records Busload loaded
 
 ## [0.1.2] - 2026-12-01
 

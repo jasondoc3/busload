@@ -81,6 +81,14 @@ class TestPreloader < BusloadTest
     assert_no_queries { assert_equal [@comment], alice.posts.find { |post| post == @first }.comments }
   end
 
+  test "reuses records it loads for what Active Record loads instead" do
+    @comment.update!(subject: @first)
+    comment = Comment.find(@comment.id)
+
+    assert_queries_count(1) { Busload::Preloader.new(records: [comment], associations: %i[post subject]).call }
+    assert_same comment.post, comment.subject
+  end
+
   test "does nothing for no records" do
     assert_no_queries { Busload::Preloader.new(records: [], associations: :posts).call }
   end

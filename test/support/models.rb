@@ -18,6 +18,7 @@ end
 
 class Comment < ActiveRecord::Base
   belongs_to :post
+  belongs_to :subject, polymorphic: true, optional: true
 end
 
 # A comment whose callback reads its post, as callbacks that read the parent do.

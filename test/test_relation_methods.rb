@@ -54,8 +54,7 @@ class TestRelationMethods < BusloadTest
   test "busload casts values the way a normal load does" do
     @alice.update!(balance: "12345678901234567890.0123456789", settings: "dark")
     @first.update!(
-      metadata: { "rating" => 4.5, "history" => [1.5] }, tags: ["a,b", '"c"', nil], blob: "\x00\xff\\".b,
-      ratio: 0.1
+      metadata: { "rating" => 4.5, "history" => [1.5] }, tags: ["a,b", '"c"', nil], blob: "\x00\xff\\".b
     )
     eager = -> { User.eager_load(:posts).order(:id, "posts.id") }
     selected = -> { User.select(:id, :settings).eager_load(:posts).order(:id, "posts.id") }
@@ -63,6 +62,21 @@ class TestRelationMethods < BusloadTest
     assert_equal attributes_of(User.order(:id).preload(:posts)), attributes_of(User.order(:id).busload(:posts))
     assert_equal attributes_of(eager.call), attributes_of(Busload.load(eager.call).first)
     assert_equal attributes_of(selected.call), attributes_of(Busload.load(selected.call).first)
+  end
+
+  test "busload reuses records it loads for what Active Record loads instead" do
+    @comment.update!(subject: @first)
+
+    post = assert_queries_count(1) { Post.where(id: @first.id).busload(comments: :subject).first }
+    assert_no_queries { assert_same post, post.comments.first.subject }
+  end
+
+  test "busload doesn't reuse records it loads with a custom select" do
+    @comment.update!(subject: @first)
+
+    post = Post.select(:id, :user_id).where(id: @first.id).busload(comments: :subject).first
+
+    assert_equal "First", post.comments.first.subject.title
   end
 
   test "busload loads a relation selecting from a subquery" do

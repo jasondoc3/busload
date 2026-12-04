@@ -23,12 +23,14 @@ module Busload
     end
 
     def call
-      return active_record_preloader(records, associations).call unless busloadable?
+      return active_record_preloader(records, associations, @available_records).call unless busloadable?
       return [] if empty?
 
       @roots = []
+      @deferred = []
       plan(records, associations)
-      Load.new(@roots).run if @roots.any?
+      available_records = busload
+      @deferred.each { |owners, preloads| active_record_preloader(owners, preloads, available_records).call }
       []
     end
 
@@ -46,16 +48,28 @@ module Busload
 
     def plan_preload(model, owners, name, nested)
       association = Association.new(model, name)
-      return load_separately(association, owners, name, nested) if association.reason
+      return defer(association, owners, name, nested) if association.reason
 
       loaded, unloaded = owners.partition { |owner| owner.association(name).loaded? }
       plan(loaded.flat_map { |owner| Array(owner.association(name).target) }, nested)
       @roots << root_for(association, unloaded, nested) if unloaded.any?
     end
 
-    def load_separately(association, owners, name, nested)
+    # Active Record loads it after the busload, so it can reuse what that
+    # loaded.
+    def defer(association, owners, name, nested)
       association.log_loads_separately(association.reason)
-      active_record_preloader(owners, name => nested).call
+      @deferred << [owners, { name => nested }]
+    end
+
+    # Loads the roots in one query, and returns what it loaded with every
+    # column.
+    def busload
+      return [] if @roots.empty?
+
+      load = Load.new(@roots)
+      load.run
+      load.complete_records
     end
 
     def root_for(association, owners, nested)
@@ -79,9 +93,9 @@ module Busload
       end
     end
 
-    def active_record_preloader(records, associations)
+    def active_record_preloader(records, associations, available_records)
       ActiveRecord::Associations::Preloader.new(
-        records:, associations:, scope:, available_records: @available_records, associate_by_default:
+        records:, associations:, scope:, available_records:, associate_by_default:
       )
     end
   end
