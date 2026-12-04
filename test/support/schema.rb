@@ -15,6 +15,9 @@ ActiveRecord::Schema.define do
     t.references :user
     t.string :title
     t.jsonb :metadata
+    t.string :tags, array: true
+    t.binary :blob
+    t.float :ratio
   end
 
   create_table :comments, force: :cascade do |t|

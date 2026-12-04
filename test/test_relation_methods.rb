@@ -53,7 +53,10 @@ class TestRelationMethods < BusloadTest
 
   test "busload casts values the way a normal load does" do
     @alice.update!(balance: "12345678901234567890.0123456789", settings: "dark")
-    @first.update!(metadata: { "rating" => 4.5, "history" => [1.5] })
+    @first.update!(
+      metadata: { "rating" => 4.5, "history" => [1.5] }, tags: ["a,b", '"c"', nil], blob: "\x00\xff\\".b,
+      ratio: 0.1
+    )
     eager = -> { User.eager_load(:posts).order(:id, "posts.id") }
     selected = -> { User.select(:id, :settings).eager_load(:posts).order(:id, "posts.id") }
 
