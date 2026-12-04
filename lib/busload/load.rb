@@ -100,13 +100,14 @@ module Busload
       preloads.group_by(&:name).map { |name, same| Preload.new(name, merge_preloads(same.flat_map(&:children))) }
     end
 
+    # One batch, so CTEs deferring the same association load it in one query.
     def run_deferred
-      available_records = complete_records
-      @deferred.each do |cte, preloads|
+      preloaders = @deferred.map do |cte, preloads|
         ActiveRecord::Associations::Preloader.new(
-          records: cte.records, associations: preloads.map(&:argument), scope: cte.preload_scope, available_records:
-        ).call
+          records: cte.records, associations: preloads.map(&:argument), scope: cte.preload_scope
+        )
       end
+      ActiveRecord::Associations::Preloader::Batch.new(preloaders, available_records: complete_records).call
     end
   end
 end

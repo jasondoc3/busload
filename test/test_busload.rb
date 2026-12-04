@@ -3,6 +3,16 @@
 require "test_helper"
 
 class TestBusload < BusloadTest
+  test "loads what Active Record loads instead once for every relation" do
+    @comment.update!(subject: @first)
+    other = @third.comments.create!(subject: @second)
+
+    comments = assert_queries_count(2) do
+      Busload.load(Comment.where(id: @comment.id).preload(:subject), Comment.where(id: other.id).preload(:subject))
+    end
+    assert_no_queries { assert_equal([@first, @second], comments.map { |relation| relation.first.subject }) }
+  end
+
   test "loads relations in one statement and returns them loaded, in order" do
     users, posts = assert_queries_count(1) { Busload.load(User.order(:id), Post.where(title: "Third")) }
 

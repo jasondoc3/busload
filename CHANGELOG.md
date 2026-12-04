@@ -2,6 +2,7 @@
 
 - Fixed slow loads of rows with long values that need no quoting, such as base64-encoded ciphertext
 - Associations Active Record loads instead, such as polymorphic ones, reuse the records Busload loaded
+- Associations Active Record loads instead load in one query when several relations of a model need them
 
 ## [0.1.2] - 2026-12-01
 
