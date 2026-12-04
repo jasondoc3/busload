@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Fixed slow loads of rows with large text values, such as encrypted columns
+
 ## [0.1.2] - 2026-12-01
 
 - Fixed error for associations whose key column types differ

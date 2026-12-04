@@ -33,7 +33,7 @@ module Busload
 
     def run
       @ctes.first.model.with_connection do |connection|
-        results = Adapters.for(connection).select_all(@ctes.to_h { |cte| [cte.name, cte.sql] })
+        results = Adapters.for(connection).select_all(@ctes)
         @ctes.zip(results) { |cte, result| cte.load(result) }
       end
 

@@ -8,9 +8,8 @@ module Busload
         @connection = connection
       end
 
-      # Runs the CTEs (<tt>name => sql</tt>) as one statement and returns an
-      # ActiveRecord::Result per CTE, in order. A CTE's SQL may select from
-      # CTEs named before it.
+      # Runs the CTEs as one statement and returns an ActiveRecord::Result per
+      # CTE, in order. A CTE's SQL may select from CTEs named before it.
       def select_all(_ctes)
         raise NoMethodError, "#{self.class} must implement select_all"
       end

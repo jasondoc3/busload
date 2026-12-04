@@ -31,6 +31,18 @@ module Busload
         relation.to_a
       end
 
+      # The names of the columns the CTE selects, or nil with a custom select.
+      # Eager loaded columns are aliased t<table>_r<column>, by their order in
+      # the join.
+      def columns
+        return if relation.select_values.any?
+        return model.column_names unless @join_dependency
+
+        @join_dependency.enum_for(:each).with_index.flat_map do |part, table|
+          part.column_names.each_index.map { |column| "t#{table}_r#{column}" }
+        end
+      end
+
       def preload_scope
         ActiveRecord::Relation::StrictLoadingScope if relation.strict_loading_value
       end
