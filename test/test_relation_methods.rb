@@ -65,6 +65,12 @@ class TestRelationMethods < BusloadTest
     assert_equal attributes_of(selected.call), attributes_of(Busload.load(selected.call).first)
   end
 
+  test "busload loads a relation selecting from a subquery" do
+    users = -> { User.from("(SELECT id, name FROM users) users").order(:id) }
+
+    assert_equal users.call.map(&:attributes), Busload.load(users.call).first.map(&:attributes)
+  end
+
   test "busload loads with the relation's preloads, includes and eager_load in the same statement" do
     preloaded = User.order(:id).preload(:latest_post).busload(:posts)
     joined = User.includes(:posts).where(posts: { title: "Third" }).busload(:posts)
