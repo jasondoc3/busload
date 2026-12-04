@@ -20,9 +20,8 @@ module Busload
 
       private
 
-      # Rows come back in record text format, so values arrive as the strings
-      # the adapter normally receives. Each CTE is referenced twice, so Postgres
-      # materializes it and keeps its order.
+      # Each CTE is referenced twice, so Postgres materializes it and keeps its
+      # order.
       def statement_for(ctes)
         ctes = ctes.transform_keys { |name| @connection.quote_table_name(name) }
         definitions = ctes.map { |name, sql| "#{name} AS (#{sql})" }
@@ -30,7 +29,7 @@ module Busload
           [
             "SELECT #{index}, (SELECT json_agg(k) FROM json_object_keys(" \
             "(SELECT row_to_json(t) FROM #{name} t LIMIT 1)) k)::text, NULL::text",
-            "SELECT #{index}, NULL, t::text FROM #{name} t"
+            "SELECT #{index}, NULL, row_to_json(t)::text FROM #{name} t"
           ]
         end
 
@@ -40,8 +39,9 @@ module Busload
       def result_from(columns_json, records)
         return ActiveRecord::Result.empty if records.empty?
 
-        decoder = PG::TextDecoder::Record.new
-        ActiveRecord::Result.new(JSON.parse(columns_json), records.map { |record| decoder.decode(record) })
+        columns = JSON.parse(columns_json)
+        rows = records.map { |record| JSON.parse(record, decimal_class: BigDecimal).values_at(*columns) }
+        ActiveRecord::Result.new(columns, rows)
       end
     end
   end

@@ -52,9 +52,14 @@ class TestRelationMethods < BusloadTest
   end
 
   test "busload casts values the way a normal load does" do
-    alice = User.where(id: @alice.id).busload(:posts).first
+    @alice.update!(balance: "12345678901234567890.0123456789", settings: "dark")
+    @first.update!(metadata: { "rating" => 4.5, "history" => [1.5] })
+    eager = -> { User.eager_load(:posts).order(:id, "posts.id") }
+    selected = -> { User.select(:id, :settings).eager_load(:posts).order(:id, "posts.id") }
 
-    assert_equal User.find(@alice.id).attributes, alice.attributes
+    assert_equal attributes_of(User.order(:id).preload(:posts)), attributes_of(User.order(:id).busload(:posts))
+    assert_equal attributes_of(eager.call), attributes_of(Busload.load(eager.call).first)
+    assert_equal attributes_of(selected.call), attributes_of(Busload.load(selected.call).first)
   end
 
   test "busload loads with the relation's preloads, includes and eager_load in the same statement" do
@@ -96,5 +101,11 @@ class TestRelationMethods < BusloadTest
 
     alice = assert_queries_count(1) { users.to_a.sole }
     assert_equal [@first, @second], alice.posts_with_an_association_name_long_enough_to_go_past_the_limit.sort_by(&:id)
+  end
+
+  private
+
+  def attributes_of(users)
+    users.map { |user| [user.attributes, user.posts.sort_by(&:id).map(&:attributes)] }.inspect
   end
 end

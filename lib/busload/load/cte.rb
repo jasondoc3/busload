@@ -42,7 +42,7 @@ module Busload
       end
 
       def load(result)
-        records = instantiate(result)
+        records = instantiate(JSONColumns.new(relation, @join_dependency).apply(result))
         apply_relation_options(records)
         load_relation(records)
         load_proxy(records) if @proxy

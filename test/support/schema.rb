@@ -14,6 +14,7 @@ ActiveRecord::Schema.define do
   create_table :posts, force: :cascade do |t|
     t.references :user
     t.string :title
+    t.jsonb :metadata
   end
 
   create_table :comments, force: :cascade do |t|
