@@ -31,14 +31,15 @@ module Busload
         relation.to_a
       end
 
+      # The names of the columns the CTE selects, or nil with a custom select.
       # Eager loaded columns are aliased t<table>_r<column>, by their order in
       # the join.
-      def json_columns
-        return json_names(model) unless @join_dependency
+      def columns
+        return if relation.select_values.any?
+        return model.column_names unless @join_dependency
 
-        json_names(model) + @join_dependency.enum_for(:each).with_index.flat_map do |part, table|
-          json = json_names(part.base_klass)
-          part.column_names.each_with_index.filter_map { |name, column| "t#{table}_r#{column}" if json.include?(name) }
+        @join_dependency.enum_for(:each).with_index.flat_map do |part, table|
+          part.column_names.each_index.map { |column| "t#{table}_r#{column}" }
         end
       end
 
@@ -79,10 +80,6 @@ module Busload
         relation.construct_join_dependency(associations, Arel::Nodes::OuterJoin).tap do |join_dependency|
           join_dependency.apply_column_aliases(relation.spawn)
         end
-      end
-
-      def json_names(model)
-        model.columns_hash.filter_map { |name, column| name if %i[json jsonb].include?(column.type) }
       end
 
       def instantiate(result)
