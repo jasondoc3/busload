@@ -10,7 +10,9 @@ module Busload
         @connection.select_rows(statement_for(ctes), "Busload").each do |index, columns_json, record|
           record ? records[index] << record : columns[index] = columns_json
         end
-        columns.zip(records).map { |columns_json, cte_records| result_from(columns_json, cte_records) }
+        ctes.zip(columns, records).map do |cte, columns_json, cte_records|
+          Decoder.new(cte).decode(columns_json, cte_records)
+        end
       end
 
       # Statements sent together run in order, as one transaction.
@@ -23,9 +25,9 @@ module Busload
       # Each CTE is referenced twice, so Postgres materializes it and keeps its
       # order.
       def statement_for(ctes)
-        ctes = ctes.transform_keys { |name| @connection.quote_table_name(name) }
-        definitions = ctes.map { |name, sql| "#{name} AS (#{sql})" }
-        selects = ctes.keys.each_with_index.flat_map do |name, index|
+        names = ctes.map { |cte| @connection.quote_table_name(cte.name) }
+        definitions = names.zip(ctes).map { |name, cte| "#{name} AS (#{cte.sql})" }
+        selects = names.each_with_index.flat_map do |name, index|
           [
             "SELECT #{index}, (SELECT json_agg(k) FROM json_object_keys(" \
             "(SELECT row_to_json(t) FROM #{name} t LIMIT 1)) k)::text, NULL::text",
@@ -34,14 +36,6 @@ module Busload
         end
 
         "WITH #{definitions.join(", ")} #{selects.join(" UNION ALL ")}"
-      end
-
-      def result_from(columns_json, records)
-        return ActiveRecord::Result.empty if records.empty?
-
-        columns = JSON.parse(columns_json)
-        rows = records.map { |record| JSON.parse(record, decimal_class: BigDecimal).values_at(*columns) }
-        ActiveRecord::Result.new(columns, rows)
       end
     end
   end

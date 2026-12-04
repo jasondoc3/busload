@@ -31,6 +31,17 @@ module Busload
         relation.to_a
       end
 
+      # Eager loaded columns are aliased t<table>_r<column>, by their order in
+      # the join.
+      def json_columns
+        return json_names(model) unless @join_dependency
+
+        json_names(model) + @join_dependency.enum_for(:each).with_index.flat_map do |part, table|
+          json = json_names(part.base_klass)
+          part.column_names.each_with_index.filter_map { |name, column| "t#{table}_r#{column}" if json.include?(name) }
+        end
+      end
+
       def preload_scope
         ActiveRecord::Relation::StrictLoadingScope if relation.strict_loading_value
       end
@@ -42,8 +53,6 @@ module Busload
       end
 
       def load(result)
-        json_columns = JSONColumns.new(relation, @join_dependency)
-        result = json_columns.apply(result) if json_columns.any?
         records = instantiate(result)
         apply_relation_options(records)
         load_relation(records)
@@ -70,6 +79,10 @@ module Busload
         relation.construct_join_dependency(associations, Arel::Nodes::OuterJoin).tap do |join_dependency|
           join_dependency.apply_column_aliases(relation.spawn)
         end
+      end
+
+      def json_names(model)
+        model.columns_hash.filter_map { |name, column| name if %i[json jsonb].include?(column.type) }
       end
 
       def instantiate(result)
