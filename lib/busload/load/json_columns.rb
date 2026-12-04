@@ -13,8 +13,6 @@ module Busload
 
       def apply(result)
         indexes = names.filter_map { |name| result.columns.index(name) }
-        return result if indexes.empty?
-
         rows = result.rows.map do |row|
           row.each_with_index.map { |item, i| indexes.include?(i) ? json(item) : item }
         end
