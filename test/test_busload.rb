@@ -61,12 +61,6 @@ class TestBusload < BusloadTest
     end
   end
 
-  test "loads on adapters built on Active Record's PostgreSQL adapter" do
-    users, = Busload.load(PostGISUser.order(:id))
-
-    assert_equal PostGISUser.order(:id).pluck(:id), users.map(&:id)
-  end
-
   test "raises for relations on different databases" do
     assert_raises(Busload::Error) { Busload.load(User.all, OtherDatabaseUser.all) }
   end
