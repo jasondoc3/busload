@@ -1,6 +1,6 @@
 ## [Unreleased]
 
-- Fixed slow loads of rows with large text values, such as encrypted columns
+- Fixed slow loads of rows with long values that need no quoting, such as base64-encoded ciphertext
 
 ## [0.1.2] - 2026-12-01
 
