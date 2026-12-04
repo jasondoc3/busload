@@ -11,6 +11,10 @@ module Busload
         @join_dependency = join_dependency
       end
 
+      def any?
+        names.any?
+      end
+
       def apply(result)
         indexes = names.filter_map { |name| result.columns.index(name) }
         rows = result.rows.map do |row|
@@ -22,7 +26,7 @@ module Busload
       private
 
       def names
-        json_names(@relation.model) + eager_loaded_aliases
+        @names ||= json_names(@relation.model) + eager_loaded_aliases
       end
 
       # Eager loaded columns are aliased t<table>_r<column>, by their order in
