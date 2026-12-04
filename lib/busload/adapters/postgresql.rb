@@ -6,8 +6,7 @@ module Busload
     class PostgreSQL < Base
       def select_all(ctes)
         ctes.zip(*rows_by_cte(ctes)).map do |cte, columns, records|
-          rows = Rows.new(columns: cte.columns || columns, records:)
-          (cte.columns ? JSONDecoder : RecordDecoder).decode(rows)
+          Decoder.decode(Rows.new(columns: cte.columns || columns, records:))
         end
       end
 

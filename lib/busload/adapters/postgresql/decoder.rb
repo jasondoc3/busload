@@ -7,26 +7,23 @@ module Busload
       # record per row.
       Rows = Data.define(:columns, :records)
 
-      # Decodes Rows of JSON arrays of each column's text.
-      module JSONDecoder
+      # Decodes Rows into an ActiveRecord::Result. Each record is a JSON array
+      # of its columns' text, or record text (t::text) when the CTE's columns
+      # aren't known.
+      module Decoder
         module_function
 
         def decode(rows)
           return ActiveRecord::Result.empty if rows.records.empty?
 
-          ActiveRecord::Result.new(rows.columns, rows.records.map { |record| JSON.parse(record) })
+          ActiveRecord::Result.new(rows.columns, values(rows.records))
         end
-      end
 
-      # Decodes Rows of record text (t::text).
-      module RecordDecoder
-        module_function
-
-        def decode(rows)
-          return ActiveRecord::Result.empty if rows.records.empty?
+        def values(records)
+          return records.map { |record| JSON.parse(record) } if records.first.start_with?("[")
 
           decoder = PG::TextDecoder::Record.new
-          ActiveRecord::Result.new(rows.columns, rows.records.map { |record| decoder.decode(record) })
+          records.map { |record| decoder.decode(record) }
         end
       end
     end
