@@ -17,6 +17,19 @@ class TestPolymorphicBelongsTo < BusloadTest
     end
   end
 
+  test "busload loads polymorphic belongs_to side by side in the same statement" do
+    @comment.update!(subject: @bob)
+    other = @first.comments.create!(subject: @second)
+
+    comment = assert_queries_count(2) do
+      Comment.where(id: @comment.id).busload(:subject, post: { comments: :subject }).first
+    end
+    assert_no_queries do
+      assert_equal @bob, comment.subject
+      assert_equal @second, comment.post.comments.find { |each| each == other }.subject
+    end
+  end
+
   test "busload carries strict loading onto polymorphic belongs_to" do
     @comment.update!(subject: @first)
 
