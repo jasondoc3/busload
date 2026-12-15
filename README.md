@@ -91,6 +91,14 @@ User.active.includes(:profile).busload(:posts)
 Busload.load(User.active.eager_load(:posts), Tag.popular)
 ```
 
+#### Polymorphic belongs_to
+
+A polymorphic `belongs_to` can't be part of the query, since each row names its own table. Once those rows load, Busload loads what they point to, of every type, with its preloads, in one more query:
+
+```ruby
+Comment.busload(subject: :likes)  # two queries
+```
+
 #### Records you already have
 
 `Busload::Preloader` is a drop-in for `ActiveRecord::Associations::Preloader`, preloading onto records you already have in one query:
@@ -105,7 +113,7 @@ Like Active Record's, it matches by the records' values in memory and skips asso
 
 These preloads load afterwards, with Active Record as usual. Busload logs why at debug level:
 
-- polymorphic `belongs_to`
+- polymorphic `belongs_to` with a scope, or preloaded directly onto records given to `Busload::Preloader`
 - associations through other associations
 - scopes that take the owner as an argument
 - composite keys

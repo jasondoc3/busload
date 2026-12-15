@@ -107,7 +107,45 @@ module Busload
           records: cte.records, associations: preloads.map(&:argument), scope: cte.preload_scope
         )
       end
-      ActiveRecord::Associations::Preloader::Batch.new(preloaders, available_records: complete_records).call
+      available_records = complete_records + load_polymorphic_targets
+      ActiveRecord::Associations::Preloader::Batch.new(preloaders, available_records:).call
+    end
+
+    # A polymorphic belongs_to can't be a CTE, since each row names its own
+    # table. Loads what its owners point to in one more statement, for Active
+    # Record to attach without querying.
+    def load_polymorphic_targets
+      loaded_ids = complete_records.group_by { |record| record.class.base_class }
+                                   .transform_values { |all| all.map(&:id) }
+      roots = @deferred.flat_map do |cte, preloads|
+        preloads.flat_map { |preload| polymorphic_roots(cte, preload, loaded_ids) }
+      end
+      return [] if roots.empty?
+
+      load = Load.new(roots)
+      load.run
+      load.complete_records
+    end
+
+    def polymorphic_roots(cte, preload, loaded_ids)
+      polymorphic_ids(cte, preload.name).filter_map do |model, ids|
+        ids -= loaded_ids.fetch(model.base_class, [])
+        polymorphic_root(cte, preload, model, ids) if ids.any?
+      end
+    end
+
+    def polymorphic_root(cte, preload, model, ids)
+      association = Preloader::Association.new(cte.model, preload.name, cte.preload_scope, model)
+      Root.new(relation: association.relation_for(ids).preload(preload.children.map(&:argument)))
+    end
+
+    # Active Record only attaches available records to unscoped associations.
+    def polymorphic_ids(cte, name)
+      reflection = cte.model.reflect_on_association(name)
+      return {} unless reflection&.polymorphic? && reflection.scope.nil?
+
+      cte.records.group_by { |owner| owner.association(name).klass }.except(nil)
+         .transform_values { |owners| owners.map { |owner| owner[reflection.foreign_key] } }
     end
   end
 end
