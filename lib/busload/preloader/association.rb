@@ -27,7 +27,7 @@ module Busload
 
       # Logs, at debug level, that Active Record loads the association instead.
       def log_loads_separately(reason)
-        return if busloaded_polymorphic?
+        return if busloaded_polymorphic? || through_hops
 
         @model.logger&.debug { "  #{log_name} #{@model.name}##{@name} loads separately because #{reason}" }
       end
@@ -37,6 +37,13 @@ module Busload
       def relation_for(keys)
         key = klass.arel_table[reflection.join_primary_key(klass)]
         preloader([@model.allocate]).scope.where(key.in(keys))
+      end
+
+      # Active Record doesn't apply a through association's scope to loaded hops.
+      def through_hops
+        return unless reflection&.through_reflection? && reflection.scope.nil? && !reflection.options[:source_type]
+
+        [reflection.through_reflection.name, reflection.source_reflection.name]
       end
 
       def polymorphic_keys(owners)

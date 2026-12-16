@@ -23,9 +23,9 @@ class TestRelationMethods < BusloadTest
   end
 
   test "busload logs what Active Record loads instead" do
-    log = capture_log { User.busload(:comments).load }
+    log = capture_log { User.busload(:nice_comments).load }
 
-    assert_includes log, "User#comments loads separately because it goes through another association"
+    assert_includes log, "User#nice_comments loads separately because it goes through another association"
   end
 
   test "busload leaves associations whose key types differ to Active Record" do

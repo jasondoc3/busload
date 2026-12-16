@@ -62,6 +62,8 @@ module Busload
       association.log_loads_separately(association.reason)
       unloaded = owners.reject { |owner| owner.association(name).loaded? }
       @polymorphic_targets.add(model, name, nil, unloaded, nested)
+      through, source = association.through_hops
+      plan(unloaded, { through => { source => nested } }) if through
       @deferred << [owners, { name => nested.flatten }]
     end
 

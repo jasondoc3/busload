@@ -3,6 +3,8 @@
 class User < ActiveRecord::Base
   has_many :posts
   has_many :comments, through: :posts
+  has_many :nice_comments, -> { where(body: "Nice") }, through: :posts, source: :comments
+  has_many :commented_posts, through: :comments, source: :post
   has_one :latest_post, -> { order(id: :desc) }, class_name: "Post"
   has_many :likes, as: :likeable
   has_many :posts_with_an_association_name_long_enough_to_go_past_the_limit, class_name: "Post"
@@ -18,6 +20,7 @@ end
 
 class Comment < ActiveRecord::Base
   belongs_to :post
+  has_one :author, through: :post, source: :user
   belongs_to :subject, polymorphic: true, optional: true
   belongs_to :ordered_subject, -> { order(:id) }, polymorphic: true, foreign_key: :subject_id,
                                                   foreign_type: :subject_type, optional: true

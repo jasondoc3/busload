@@ -114,7 +114,7 @@ Like Active Record's, it matches by the records' values in memory and skips asso
 These preloads load afterwards, with Active Record as usual. Busload logs why at debug level:
 
 - polymorphic `belongs_to` with a scope
-- associations through other associations
+- `has_many :through` and `has_one :through` with a scope or `source_type`
 - scopes that take the owner as an argument
 - composite keys
 - keys whose column types differ, like a `uuid` id and a `varchar` foreign key

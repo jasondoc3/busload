@@ -69,6 +69,8 @@ module Busload
 
     def defer(owner, preload, association, reason)
       association.log_loads_separately(reason)
+      through, source = association.through_hops
+      add_preload(owner, Preload.new(through, [Preload.new(source, preload.children)])) if through
       (@deferred[owner] ||= []) << preload
     end
 
