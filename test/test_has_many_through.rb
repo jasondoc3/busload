@@ -25,11 +25,37 @@ class TestHasManyThrough < BusloadTest
     assert_no_queries { assert_equal [@first], user.commented_posts.to_a }
   end
 
+  test "busload loads has_many :through whose first hop is polymorphic in one statement" do
+    @comment.update!(subject: @alice)
+    @third.comments.create!(subject: @bob)
+    @third.comments.create!(subject_type: "Post", subject_id: @alice.id)
+
+    users = User.order(:id).busload(:mentioning_posts)
+
+    assert_queries_count(1) { users.load }
+    assert_no_queries { assert_equal([[@first], [@third]], users.map { |user| user.mentioning_posts.to_a }) }
+  end
+
+  test "busload loads has_many :through under an eager loaded owner as Active Record does" do
+    user = assert_queries_count(3) { User.where(id: @alice.id).eager_load(:posts).busload(:comments).first }
+
+    assert_no_queries { assert_equal [@comment], user.comments.to_a }
+  end
+
   test "Busload::Preloader loads has_many :through in one statement" do
     users = User.order(:id).to_a
 
     assert_queries_count(1) { Busload::Preloader.new(records: users, associations: :comments).call }
     assert_no_queries { assert_equal([[@comment], []], users.map { |user| user.comments.to_a }) }
+  end
+
+  test "busload loads has_many :through with a source_type in one more statement" do
+    @comment.update!(subject: @alice)
+    @first.comments.create!(subject: @second)
+
+    post = assert_queries_count(2) { Post.where(id: @first.id).busload(:mentioned_users).first }
+
+    assert_no_queries { assert_equal [@alice], post.mentioned_users.to_a }
   end
 
   test "leaves has_many :through with a scope to Active Record" do

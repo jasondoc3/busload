@@ -41,7 +41,7 @@ module Busload
 
       # Active Record doesn't apply a through association's scope to loaded hops.
       def through_hops
-        return unless reflection&.through_reflection? && reflection.scope.nil? && !reflection.options[:source_type]
+        return unless reflection&.through_reflection? && reflection.scope.nil?
 
         [reflection.through_reflection.name, reflection.source_reflection.name]
       end
