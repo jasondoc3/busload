@@ -111,15 +111,9 @@ module Busload
       ActiveRecord::Associations::Preloader::Batch.new(preloaders, available_records:).call
     end
 
-    # A polymorphic belongs_to can't be a CTE, since each row names its own
-    # table. Loads what its owners point to in one more statement, for Active
-    # Record to attach without querying.
+    # Loads what polymorphic belongs_to point to in one more statement.
     def load_polymorphic_targets
-      loaded_ids = complete_records.group_by { |record| record.class.base_class }
-                                   .transform_values { |all| all.map(&:id) }
-      roots = @deferred.flat_map do |cte, preloads|
-        preloads.flat_map { |preload| polymorphic_roots(cte, preload, loaded_ids) }
-      end
+      roots = polymorphic_targets.roots(complete_records)
       return [] if roots.empty?
 
       load = Load.new(roots)
@@ -127,17 +121,14 @@ module Busload
       load.complete_records
     end
 
-    def polymorphic_roots(cte, preload, loaded_ids)
-      association = Preloader::Association.new(cte.model, preload.name, cte.preload_scope)
-      association.polymorphic_keys(cte.records).filter_map do |model, ids|
-        ids -= loaded_ids.fetch(model.base_class, [])
-        polymorphic_root(cte, preload, model, ids) if ids.any?
+    def polymorphic_targets
+      PolymorphicTargets.new.tap do |targets|
+        @deferred.each do |cte, preloads|
+          preloads.each do |preload|
+            targets.add(cte.model, preload.name, cte.preload_scope, cte.records, preload.children.map(&:argument))
+          end
+        end
       end
-    end
-
-    def polymorphic_root(cte, preload, model, ids)
-      association = Preloader::Association.new(cte.model, preload.name, cte.preload_scope, model)
-      Root.new(relation: association.relation_for(ids).preload(preload.children.map(&:argument)))
     end
   end
 end

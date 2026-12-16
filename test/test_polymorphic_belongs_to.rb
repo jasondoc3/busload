@@ -30,6 +30,15 @@ class TestPolymorphicBelongsTo < BusloadTest
     end
   end
 
+  test "busload loads a polymorphic belongs_to target once across owners" do
+    @comment.update!(subject: @bob)
+    @first.comments.create!(subject: @bob)
+
+    assert_no_queries_match(/FROM "users".+FROM "users"/m) do
+      Comment.where(id: @comment.id).busload(:subject, post: { comments: :subject }).load
+    end
+  end
+
   test "busload carries strict loading onto polymorphic belongs_to" do
     @comment.update!(subject: @first)
 
