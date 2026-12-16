@@ -37,6 +37,16 @@ module Busload
         preloader([@model.allocate]).scope.where(key.in(keys))
       end
 
+      # For an unscoped polymorphic belongs_to, the keys +owners+ point to, by
+      # model. Active Record only attaches available records to unscoped
+      # associations.
+      def polymorphic_keys(owners)
+        return {} unless reflection&.polymorphic? && reflection.scope.nil?
+
+        owners.group_by { |owner| owner.association(@name).klass }.except(nil)
+              .transform_values { |same| same.filter_map { |owner| owner[reflection.foreign_key] }.uniq }
+      end
+
       # Active Record's preloader for this association on +owners+. Busload
       # links each loaded record to its owner with +set_inverse+ while
       # instantiating it, then attaches the records with +load_records+ and

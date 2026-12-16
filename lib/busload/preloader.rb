@@ -27,6 +27,7 @@ module Busload
       return [] if empty?
 
       @roots = []
+      @polymorphic_roots = []
       @deferred = []
       plan(records, associations)
       available_records = busload
@@ -48,7 +49,7 @@ module Busload
 
     def plan_preload(model, owners, name, nested)
       association = Association.new(model, name)
-      return defer(association, owners, name, nested) if association.reason
+      return defer(model, association, owners, name, nested) if association.reason
 
       loaded, unloaded = owners.partition { |owner| owner.association(name).loaded? }
       plan(loaded.flat_map { |owner| Array(owner.association(name).target) }, nested)
@@ -57,19 +58,36 @@ module Busload
 
     # Active Record loads it after the busload, so it can reuse what that
     # loaded.
-    def defer(association, owners, name, nested)
+    def defer(model, association, owners, name, nested)
       association.log_loads_separately(association.reason)
+      @polymorphic_roots.concat(polymorphic_roots(model, owners, name, nested))
       @deferred << [owners, { name => nested }]
     end
 
-    # Loads the roots in one query, and returns what it loaded with every
-    # column.
-    def busload
-      return [] if @roots.empty?
+    # A polymorphic belongs_to can't be a CTE, since each row names its own
+    # table. Loads what the owners point to in the busload, for Active Record
+    # to attach without querying.
+    def polymorphic_roots(model, owners, name, nested)
+      unloaded = owners.reject { |owner| owner.association(name).loaded? }
+      Association.new(model, name).polymorphic_keys(unloaded).filter_map do |klass, ids|
+        next if ids.empty?
 
-      load = Load.new(@roots)
+        relation = Association.new(model, name, nil, klass).relation_for(ids)
+        relation = relation.preload(nested) if nested.any?
+        Load::Root.new(relation:)
+      end
+    end
+
+    # Loads the roots in one query, and returns what it loaded with every
+    # column. Where a polymorphic belongs_to loads a record another root also
+    # loads, keeps the other root's, so owners share it.
+    def busload
+      roots = @roots + @polymorphic_roots
+      return [] if roots.empty?
+
+      load = Load.new(roots)
       load.run
-      load.complete_records
+      load.complete_records.uniq { |record| [record.class.base_class, record.id] }
     end
 
     def root_for(association, owners, nested)

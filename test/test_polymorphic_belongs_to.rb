@@ -38,6 +38,28 @@ class TestPolymorphicBelongsTo < BusloadTest
     assert_raises(ActiveRecord::StrictLoadingViolationError) { comment.subject.likes.to_a }
   end
 
+  test "Busload::Preloader loads polymorphic belongs_to of every type, and their preloads, in one statement" do
+    @comment.update!(subject: @first)
+    other = @third.comments.create!(subject: @bob)
+    none = @third.comments.create!
+    comments = Comment.where(id: [@comment.id, other.id, none.id]).order(:id).to_a
+
+    assert_queries_count(1) { Busload::Preloader.new(records: comments, associations: { subject: :likes }).call }
+    assert_no_queries do
+      assert_equal [@first, @bob, nil], comments.map(&:subject)
+      assert_equal([1, 0], comments.first(2).map { |comment| comment.subject.likes.size })
+    end
+  end
+
+  test "Busload::Preloader keeps polymorphic belongs_to already loaded" do
+    @comment.update!(subject: @first)
+    comment = Comment.find(@comment.id)
+    comment.subject = @bob
+
+    assert_queries_count(1) { Busload::Preloader.new(records: [comment], associations: { subject: :likes }).call }
+    assert_no_queries { assert_equal @bob, comment.subject }
+  end
+
   test "busload loads polymorphic belongs_to under polymorphic belongs_to" do
     @comment.update!(subject: Like.find_by!(likeable: @first))
     other = @third.comments.create!(subject: Like.find_by!(likeable: @alice))

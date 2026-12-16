@@ -128,7 +128,8 @@ module Busload
     end
 
     def polymorphic_roots(cte, preload, loaded_ids)
-      polymorphic_ids(cte, preload.name).filter_map do |model, ids|
+      association = Preloader::Association.new(cte.model, preload.name, cte.preload_scope)
+      association.polymorphic_keys(cte.records).filter_map do |model, ids|
         ids -= loaded_ids.fetch(model.base_class, [])
         polymorphic_root(cte, preload, model, ids) if ids.any?
       end
@@ -137,15 +138,6 @@ module Busload
     def polymorphic_root(cte, preload, model, ids)
       association = Preloader::Association.new(cte.model, preload.name, cte.preload_scope, model)
       Root.new(relation: association.relation_for(ids).preload(preload.children.map(&:argument)))
-    end
-
-    # Active Record only attaches available records to unscoped associations.
-    def polymorphic_ids(cte, name)
-      reflection = cte.model.reflect_on_association(name)
-      return {} unless reflection&.polymorphic? && reflection.scope.nil?
-
-      cte.records.group_by { |owner| owner.association(name).klass }.except(nil)
-         .transform_values { |owners| owners.map { |owner| owner[reflection.foreign_key] } }
     end
   end
 end

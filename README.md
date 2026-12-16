@@ -113,7 +113,7 @@ Like Active Record's, it matches by the records' values in memory and skips asso
 
 These preloads load afterwards, with Active Record as usual. Busload logs why at debug level:
 
-- polymorphic `belongs_to` with a scope, or preloaded directly onto records given to `Busload::Preloader`
+- polymorphic `belongs_to` with a scope
 - associations through other associations
 - scopes that take the owner as an argument
 - composite keys
