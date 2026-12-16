@@ -51,6 +51,25 @@ class TestPolymorphicBelongsTo < BusloadTest
     end
   end
 
+  test "Busload::Preloader loads a polymorphic belongs_to target once across owner models" do
+    @comment.update!(subject: @first)
+    owners = [Comment.find(@comment.id), PostNote.find(@comment.id)]
+
+    assert_no_queries_match(/FROM "posts".+FROM "posts"/m) do
+      Busload::Preloader.new(records: owners, associations: :subject).call
+    end
+    assert_no_queries { assert_equal [@first, @first], owners.map(&:subject) }
+  end
+
+  test "Busload::Preloader doesn't log polymorphic belongs_to it loads as loading separately" do
+    @comment.update!(subject: @first)
+    comment = Comment.find(@comment.id)
+
+    log = capture_log { Busload::Preloader.new(records: [comment], associations: :subject).call }
+
+    assert_not_includes log, "loads separately"
+  end
+
   test "busload loads polymorphic belongs_to under polymorphic belongs_to" do
     @comment.update!(subject: Like.find_by!(likeable: @first))
     other = @third.comments.create!(subject: Like.find_by!(likeable: @alice))

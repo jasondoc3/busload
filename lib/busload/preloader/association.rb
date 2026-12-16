@@ -27,6 +27,8 @@ module Busload
 
       # Logs, at debug level, that Active Record loads the association instead.
       def log_loads_separately(reason)
+        return if busloaded_polymorphic?
+
         @model.logger&.debug { "  #{log_name} #{@model.name}##{@name} loads separately because #{reason}" }
       end
 
@@ -38,7 +40,7 @@ module Busload
       end
 
       def polymorphic_keys(owners)
-        return {} unless reflection&.polymorphic? && reflection.scope.nil?
+        return {} unless busloaded_polymorphic?
 
         owners.group_by { |owner| owner.association(@name).klass }.except(nil)
               .transform_values { |same| same.filter_map { |owner| owner[reflection.foreign_key] }.uniq }
@@ -53,6 +55,10 @@ module Busload
       end
 
       private
+
+      def busloaded_polymorphic?
+        reflection&.polymorphic? && reflection.scope.nil?
+      end
 
       def klass
         @klass || reflection.klass
