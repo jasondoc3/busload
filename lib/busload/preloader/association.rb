@@ -7,6 +7,13 @@ module Busload
     class Association # :nodoc:
       attr_reader :reflection
 
+      # Adds the hops of the has_many :through among +preloads+, merged with
+      # the others so each association loads once.
+      def self.with_through_hops(model, scope, preloads)
+        hops = preloads.flat_map { |preload| new(model, preload.name, scope).hop_preloads(preload) }
+        Load::Preload.merge(preloads + hops)
+      end
+
       def initialize(model, name, scope = nil, klass = nil)
         @model = model
         @name = name
@@ -48,12 +55,12 @@ module Busload
 
       # The preloads that load a through association hop by hop, for Active
       # Record to fill it from.
-      def hop_preloads(nested)
+      def hop_preloads(preload)
         through, source = through_hops
         return [] unless through
 
-        hop = { through => { source => nested } }
-        [hop, *Association.new(@model, through, @scope).hop_preloads([{ source => nested }])]
+        hop = Load::Preload.new(through, [Load::Preload.new(source, preload.children)])
+        [hop, *Association.new(@model, through, @scope).hop_preloads(hop)]
       end
 
       def polymorphic_keys(owners)

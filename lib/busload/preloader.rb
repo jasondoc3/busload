@@ -29,7 +29,7 @@ module Busload
       @roots = []
       @polymorphic_targets = Load::PolymorphicTargets.new
       @deferred = []
-      plan(records, associations)
+      plan(records, Load::Preload.parse(associations))
       available_records = busload
       @deferred.each { |owners, preloads| active_record_preloader(owners, preloads, available_records).call }
       []
@@ -41,36 +41,29 @@ module Busload
       scope.nil? && @available_records.empty? && associate_by_default
     end
 
-    def plan(records, associations)
+    def plan(records, preloads)
       records.group_by(&:class).each do |model, owners|
-        preloads(with_through_hops(model, associations)).each do |name, nested|
-          plan_preload(model, owners, name, nested)
-        end
+        Association.with_through_hops(model, nil, preloads).each { |preload| plan_preload(model, owners, preload) }
       end
     end
 
-    # Merged with the other preloads, so each association loads once.
-    def with_through_hops(model, associations)
-      hops = preloads(associations).flat_map { |name, nested| Association.new(model, name).hop_preloads(nested) }
-      [associations, *hops]
-    end
-
-    def plan_preload(model, owners, name, nested)
+    def plan_preload(model, owners, preload)
+      preload => { name:, children: }
       association = Association.new(model, name)
-      return defer(model, association, owners, name, nested) if association.reason
+      return defer(model, association, owners, preload) if association.reason
 
       loaded, unloaded = owners.partition { |owner| owner.association(name).loaded? }
-      plan(loaded.flat_map { |owner| Array(owner.association(name).target) }, nested)
-      @roots << root_for(association, unloaded, nested) if unloaded.any?
+      plan(loaded.flat_map { |owner| Array(owner.association(name).target) }, children)
+      @roots << root_for(association, unloaded, children) if unloaded.any?
     end
 
     # Active Record loads it after the busload, so it can reuse what that
     # loaded.
-    def defer(model, association, owners, name, nested)
+    def defer(model, association, owners, preload)
       association.log_loads_separately(association.reason)
-      unloaded = owners.reject { |owner| owner.association(name).loaded? }
-      @polymorphic_targets.add(model, name, nil, unloaded, nested)
-      @deferred << [owners, { name => nested.flatten }]
+      unloaded = owners.reject { |owner| owner.association(preload.name).loaded? }
+      @polymorphic_targets.add(model, preload.name, nil, unloaded, preload.children.map(&:argument))
+      @deferred << [owners, preload.argument]
     end
 
     # Loads the roots in one query, and returns what it loaded with every
@@ -85,25 +78,11 @@ module Busload
       load.complete_records.uniq { |record| [record.class.base_class, record.id] }
     end
 
-    def root_for(association, owners, nested)
+    def root_for(association, owners, children)
       keys = owners.filter_map { |owner| owner[association.reflection.join_foreign_key] }.uniq
       relation = association.relation_for(keys)
-      relation = relation.preload(nested) if nested.any?
+      relation = relation.preload(children.map(&:argument)) if children.any?
       Load::Root.new(relation:, preloader: association.preloader(owners))
-    end
-
-    def preloads(associations)
-      flatten(associations).group_by(&:first).map do |name, same|
-        [name, same.filter_map(&:last)]
-      end
-    end
-
-    def flatten(associations)
-      case associations
-      when Hash then associations.map { |name, nested| [name.to_sym, nested] }
-      when Array then associations.flat_map { |nested| flatten(nested) }
-      else [[associations.to_sym, nil]]
-      end
     end
 
     def active_record_preloader(records, associations, available_records)
