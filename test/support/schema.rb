@@ -29,4 +29,8 @@ ActiveRecord::Schema.define do
   create_table(:links, force: :cascade) { |t| t.string :post_id }
 
   create_table(:likes, force: :cascade) { |t| t.references :likeable, polymorphic: true }
+
+  create_table :groups, force: :cascade
+
+  create_join_table :groups, :users, force: :cascade
 end

@@ -10,7 +10,7 @@ module Busload
       def initialize(model, name, scope = nil, klass = nil)
         @model = model
         @name = name
-        @reflection = model.reflect_on_association(name)
+        @reflection = model._reflect_on_association(name)
         @scope = scope
         @klass = klass
       end

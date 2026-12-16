@@ -47,6 +47,10 @@ class Like < ActiveRecord::Base
   belongs_to :likeable, polymorphic: true
 end
 
+class Group < ActiveRecord::Base
+  has_and_belongs_to_many :users
+end
+
 # Uses its own connection pool, as a model on another database would.
 class OtherDatabaseRecord < ActiveRecord::Base
   self.abstract_class = true
