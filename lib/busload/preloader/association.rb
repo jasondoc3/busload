@@ -7,11 +7,11 @@ module Busload
     class Association # :nodoc:
       attr_reader :reflection
 
-      # Adds the hops of the has_many :through among +preloads+, merged with
-      # the others so each association loads once.
-      def self.with_through_hops(model, scope, preloads)
-        hops = preloads.flat_map { |preload| new(model, preload.name, scope).hop_preloads(preload) }
-        Load::Preload.merge(preloads + hops)
+      # Adds the through preloads of each has_many :through among +preloads+,
+      # merged with the others so each association loads once.
+      def self.with_through_preloads(model, scope, preloads)
+        through = preloads.flat_map { |preload| new(model, preload.name, scope).through_preloads(preload) }
+        Load::Preload.merge(preloads + through)
       end
 
       def initialize(model, name, scope = nil, klass = nil)
@@ -34,7 +34,7 @@ module Busload
 
       # Logs, at debug level, that Active Record loads the association instead.
       def log_loads_separately(reason)
-        return if busloaded_polymorphic? || through_hops
+        return if busloaded_polymorphic? || through_and_source
 
         @model.logger&.debug { "  #{log_name} #{@model.name}##{@name} loads separately because #{reason}" }
       end
@@ -46,21 +46,22 @@ module Busload
         preloader([@model.allocate]).scope.where(key.in(keys))
       end
 
-      # Active Record doesn't apply a through association's scope to loaded hops.
-      def through_hops
+      # Active Record doesn't apply a through association's scope to the
+      # through and source associations when they're already loaded.
+      def through_and_source
         return unless reflection&.through_reflection? && reflection.scope.nil?
 
         [reflection.through_reflection.name, reflection.source_reflection.name]
       end
 
-      # The preloads that load a through association hop by hop, for Active
-      # Record to fill it from.
-      def hop_preloads(preload)
-        through, source = through_hops
+      # The preloads that load a through association's through and source
+      # associations, for Active Record to fill it from.
+      def through_preloads(preload)
+        through, source = through_and_source
         return [] unless through
 
-        hop = Load::Preload.new(through, [Load::Preload.new(source, preload.children)])
-        [hop, *Association.new(@model, through, @scope).hop_preloads(hop)]
+        through_preload = Load::Preload.new(through, [Load::Preload.new(source, preload.children)])
+        [through_preload, *Association.new(@model, through, @scope).through_preloads(through_preload)]
       end
 
       def polymorphic_keys(owners)

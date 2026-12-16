@@ -43,7 +43,7 @@ module Busload
 
     def plan(records, preloads)
       records.group_by(&:class).each do |model, owners|
-        Association.with_through_hops(model, nil, preloads).each { |preload| plan_preload(model, owners, preload) }
+        Association.with_through_preloads(model, nil, preloads).each { |preload| plan_preload(model, owners, preload) }
       end
     end
 

@@ -49,7 +49,7 @@ module Busload
     def add(cte, nested = [])
       @ctes << cte
       preloads = Preload.merge(preloads_for(cte.relation) + nested)
-      Preloader::Association.with_through_hops(cte.model, cte.preload_scope, preloads).each { |preload| add_preload(cte, preload) }
+      Preloader::Association.with_through_preloads(cte.model, cte.preload_scope, preloads).each { |preload| add_preload(cte, preload) }
     end
 
     def add_preload(owner, preload)
