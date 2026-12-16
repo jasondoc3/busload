@@ -58,6 +58,21 @@ class TestHasManyThrough < BusloadTest
     assert_no_queries { assert_equal [@alice], post.mentioned_users.to_a }
   end
 
+  test "Busload::Preloader loads has_many :through with nested preloads in an array" do
+    @comment.update!(subject: @alice)
+    users = User.where(id: @alice.id).to_a
+
+    assert_queries_count(2) do
+      Busload::Preloader.new(records: users, associations: { comments: [:post, { subject: :likes }] }).call
+    end
+    assert_no_queries do
+      comment = users.first.comments.first
+      assert_equal @first, comment.post
+      assert_equal 1, comment.subject.likes.size
+      assert_equal @alice, comment.subject
+    end
+  end
+
   test "leaves has_many :through with a scope to Active Record" do
     @first.comments.create!(body: "Meh")
 
