@@ -64,14 +64,9 @@ module Busload
       @deferred << [owners, { name => nested }]
     end
 
-    # A polymorphic belongs_to can't be a CTE, since each row names its own
-    # table. Loads what the owners point to in the busload, for Active Record
-    # to attach without querying.
     def polymorphic_roots(model, owners, name, nested)
       unloaded = owners.reject { |owner| owner.association(name).loaded? }
-      Association.new(model, name).polymorphic_keys(unloaded).filter_map do |klass, ids|
-        next if ids.empty?
-
+      Association.new(model, name).polymorphic_keys(unloaded).map do |klass, ids|
         relation = Association.new(model, name, nil, klass).relation_for(ids)
         relation = relation.preload(nested) if nested.any?
         Load::Root.new(relation:)
@@ -79,8 +74,8 @@ module Busload
     end
 
     # Loads the roots in one query, and returns what it loaded with every
-    # column. Where a polymorphic belongs_to loads a record another root also
-    # loads, keeps the other root's, so owners share it.
+    # column. Keeps the first copy of each record, so a polymorphic belongs_to
+    # shares what another root loads.
     def busload
       roots = @roots + @polymorphic_roots
       return [] if roots.empty?

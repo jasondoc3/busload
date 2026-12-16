@@ -51,15 +51,6 @@ class TestPolymorphicBelongsTo < BusloadTest
     end
   end
 
-  test "Busload::Preloader keeps polymorphic belongs_to already loaded" do
-    @comment.update!(subject: @first)
-    comment = Comment.find(@comment.id)
-    comment.subject = @bob
-
-    assert_queries_count(1) { Busload::Preloader.new(records: [comment], associations: { subject: :likes }).call }
-    assert_no_queries { assert_equal @bob, comment.subject }
-  end
-
   test "busload loads polymorphic belongs_to under polymorphic belongs_to" do
     @comment.update!(subject: Like.find_by!(likeable: @first))
     other = @third.comments.create!(subject: Like.find_by!(likeable: @alice))

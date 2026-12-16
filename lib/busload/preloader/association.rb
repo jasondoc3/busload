@@ -37,9 +37,6 @@ module Busload
         preloader([@model.allocate]).scope.where(key.in(keys))
       end
 
-      # For an unscoped polymorphic belongs_to, the keys +owners+ point to, by
-      # model. Active Record only attaches available records to unscoped
-      # associations.
       def polymorphic_keys(owners)
         return {} unless reflection&.polymorphic? && reflection.scope.nil?
 
