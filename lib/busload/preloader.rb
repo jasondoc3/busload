@@ -43,8 +43,16 @@ module Busload
 
     def plan(records, associations)
       records.group_by(&:class).each do |model, owners|
-        preloads(associations).each { |name, nested| plan_preload(model, owners, name, nested) }
+        preloads(with_through_hops(model, associations)).each do |name, nested|
+          plan_preload(model, owners, name, nested)
+        end
       end
+    end
+
+    # Merged with the other preloads, so each association loads once.
+    def with_through_hops(model, associations)
+      hops = preloads(associations).flat_map { |name, nested| Association.new(model, name).hop_preloads(nested) }
+      [associations, *hops]
     end
 
     def plan_preload(model, owners, name, nested)
@@ -62,8 +70,6 @@ module Busload
       association.log_loads_separately(association.reason)
       unloaded = owners.reject { |owner| owner.association(name).loaded? }
       @polymorphic_targets.add(model, name, nil, unloaded, nested)
-      through, source = association.through_hops
-      plan(unloaded, { through => { source => nested } }) if through
       @deferred << [owners, { name => nested.flatten }]
     end
 

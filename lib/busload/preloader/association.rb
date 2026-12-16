@@ -46,6 +46,16 @@ module Busload
         [reflection.through_reflection.name, reflection.source_reflection.name]
       end
 
+      # The preloads that load a through association hop by hop, for Active
+      # Record to fill it from.
+      def hop_preloads(nested)
+        through, source = through_hops
+        return [] unless through
+
+        hop = { through => { source => nested } }
+        [hop, *Association.new(@model, through, @scope).hop_preloads([{ source => nested }])]
+      end
+
       def polymorphic_keys(owners)
         return {} unless busloaded_polymorphic?
 

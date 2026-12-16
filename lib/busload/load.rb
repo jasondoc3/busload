@@ -56,7 +56,16 @@ module Busload
 
     def add(cte, nested = [])
       @ctes << cte
-      merge_preloads(preloads_for(cte.relation) + nested).each { |preload| add_preload(cte, preload) }
+      preloads = merge_preloads(preloads_for(cte.relation) + nested)
+      merge_preloads(preloads + through_hops(cte, preloads)).each { |preload| add_preload(cte, preload) }
+    end
+
+    # Merged with the other preloads, so each association loads once.
+    def through_hops(cte, preloads)
+      parse_preloads(preloads.flat_map do |preload|
+        association = Preloader::Association.new(cte.model, preload.name, cte.preload_scope)
+        association.hop_preloads(preload.children.map(&:argument))
+      end)
     end
 
     def add_preload(owner, preload)
@@ -69,8 +78,6 @@ module Busload
 
     def defer(owner, preload, association, reason)
       association.log_loads_separately(reason)
-      through, source = association.through_hops
-      add_preload(owner, Preload.new(through, [Preload.new(source, preload.children)])) if through
       (@deferred[owner] ||= []) << preload
     end
 

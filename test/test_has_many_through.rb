@@ -73,6 +73,30 @@ class TestHasManyThrough < BusloadTest
     end
   end
 
+  test "Busload::Preloader loads preloads under the association a has_many :through goes through" do
+    comment = Comment.find(@comment.id)
+
+    assert_queries_count(1) { Busload::Preloader.new(records: [comment], associations: [:author, { post: :likes }]).call }
+    assert_no_queries do
+      assert_equal @alice, comment.author
+      assert_equal 1, comment.post.likes.size
+    end
+  end
+
+  test "busload loads the association a has_many :through goes through once with its other preloads" do
+    comment = Comment.where(id: @comment.id).busload(:author, post: :likes)
+
+    assert_no_queries_match(/FROM "posts".+FROM "posts"/m) { comment.load }
+    assert_no_queries { assert_equal 1, comment.first.post.likes.size }
+  end
+
+  test "Busload::Preloader loads has_many :through that goes through another has_many :through in one statement" do
+    users = User.where(id: @alice.id).to_a
+
+    assert_queries_count(1) { Busload::Preloader.new(records: users, associations: :commented_posts).call }
+    assert_no_queries { assert_equal [@first], users.first.commented_posts.to_a }
+  end
+
   test "leaves has_many :through with a scope to Active Record" do
     @first.comments.create!(body: "Meh")
 
