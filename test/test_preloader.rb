@@ -32,6 +32,15 @@ class TestPreloader < BusloadTest
     assert_includes log, "User#comments loads separately because it goes through another association"
   end
 
+  test "leaves preloads with nested preloads in an array to Active Record" do
+    @comment.update!(subject: @first)
+    users = User.where(id: @alice.id).to_a
+
+    Busload::Preloader.new(records: users, associations: { comments: [:post, { subject: :likes }] }).call
+
+    assert_no_queries { assert_equal 1, users.first.comments.first.subject.likes.size }
+  end
+
   test "preloads records of different models together" do
     alice = User.find(@alice.id)
     first = Post.find(@first.id)

@@ -62,7 +62,7 @@ module Busload
       association.log_loads_separately(association.reason)
       unloaded = owners.reject { |owner| owner.association(name).loaded? }
       @polymorphic_targets.add(model, name, nil, unloaded, nested)
-      @deferred << [owners, { name => nested }]
+      @deferred << [owners, { name => nested.flatten }]
     end
 
     # Loads the roots in one query, and returns what it loaded with every
