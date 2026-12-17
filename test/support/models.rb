@@ -7,6 +7,9 @@ class User < ActiveRecord::Base
   has_many :commented_posts, through: :comments, source: :post
   has_many :mentions, as: :subject, class_name: "Comment"
   has_many :mentioning_posts, through: :mentions, source: :post
+  has_many :post_likes, through: :posts, source: :likes
+  has_many :first_posts, -> { where(title: "First") }, class_name: "Post"
+  has_many :first_post_comments, through: :first_posts, source: :comments
   has_one :latest_post, -> { order(id: :desc) }, class_name: "Post"
   has_many :likes, as: :likeable
   has_many :posts_with_an_association_name_long_enough_to_go_past_the_limit, class_name: "Post"

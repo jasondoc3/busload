@@ -10,6 +10,7 @@ class TestHasManyThrough < BusloadTest
     assert_no_queries do
       assert_equal([[@comment], []], users.map { |user| user.comments.to_a })
       assert_equal @first, users.first.comments.first.post
+      assert_predicate users.first.association(:posts), :loaded?, "unlike Active Record, the middle stays loaded"
     end
   end
 
@@ -95,6 +96,22 @@ class TestHasManyThrough < BusloadTest
 
     assert_queries_count(1) { Busload::Preloader.new(records: users, associations: :commented_posts).call }
     assert_no_queries { assert_equal [@first], users.first.commented_posts.to_a }
+  end
+
+  test "busload loads has_many :through over a scoped association with only what's in its scope" do
+    @second.comments.create!(body: "Other")
+
+    user = assert_queries_count(1) { User.where(id: @alice.id).busload(:first_post_comments).first }
+
+    assert_no_queries { assert_equal [@comment], user.first_post_comments.to_a }
+  end
+
+  test "busload loads two has_many :through going through the same association in one statement" do
+    like = Like.find_by!(likeable: @first)
+    users = User.where(id: @alice.id).busload(:comments, :post_likes)
+
+    assert_no_queries_match(/FROM "posts".+FROM "posts"/m) { assert_queries_count(1) { users.load } }
+    assert_no_queries { assert_equal [[@comment], [like]], [users.first.comments.to_a, users.first.post_likes.to_a] }
   end
 
   test "leaves has_many :through with a scope to Active Record" do
