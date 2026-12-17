@@ -75,6 +75,15 @@ class TestPolymorphicBelongsTo < BusloadTest
     assert_instance_of FeaturedPost, Comment.where(id: @comment.id).busload(:subject).first.subject
   end
 
+  test "Busload::Preloader leaves polymorphic belongs_to to a missing record nil" do
+    @comment.update_columns(subject_type: "Post", subject_id: 0)
+    comments = Comment.where(id: @comment.id).to_a
+
+    Busload::Preloader.new(records: comments, associations: :subject).call
+
+    assert_no_queries { assert_nil comments.first.subject }
+  end
+
   test "leaves only polymorphic belongs_to with a scope to Active Record, and logs only those" do
     @comment.update!(subject: @first)
     comments = Comment.where(id: @comment.id).to_a
