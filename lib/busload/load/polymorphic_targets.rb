@@ -13,8 +13,8 @@ module Busload
 
       def add(model, name, scope, owners, preloads)
         Preloader::Association.new(model, name, scope).polymorphic_keys(owners).each do |klass, ids|
-          klass = klass.base_class
-          target = @targets[[klass, scope, preloads]] ||= [Preloader::Association.new(model, name, scope, klass), []]
+          key = [klass.base_class, scope, preloads_for(klass, preloads)]
+          target = @targets[key] ||= [Preloader::Association.new(model, name, scope, klass.base_class), []]
           target.last.concat(ids)
         end
       end
@@ -25,6 +25,17 @@ module Busload
         @targets.filter_map do |(klass, _, preloads), (association, ids)|
           ids = ids.uniq.reject { |id| loaded.include?([klass, id]) }
           Root.new(relation: association.relation_for(ids).preload(preloads)) if ids.any?
+        end
+      end
+
+      private
+
+      # Like Active Record, skips the ones +klass+ doesn't have.
+      def preloads_for(klass, preloads)
+        Array.wrap(preloads).flatten.filter_map do |preload|
+          if preload.is_a?(Hash) then preload.select { |name, _| klass._reflect_on_association(name) }.presence
+          elsif klass._reflect_on_association(preload) then preload
+          end
         end
       end
     end

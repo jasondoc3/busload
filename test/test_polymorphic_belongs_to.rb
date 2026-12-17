@@ -39,6 +39,31 @@ class TestPolymorphicBelongsTo < BusloadTest
     end
   end
 
+  test "busload skips preloads a polymorphic belongs_to target doesn't have, like Active Record" do
+    @comment.update!(subject: @first)
+    other = @third.comments.create!(subject: @bob)
+
+    comments = Comment.where(id: [@comment.id, other.id]).order(:id).busload(subject: :user).to_a
+
+    assert_no_queries do
+      assert_equal [@first, @bob], comments.map(&:subject)
+      assert_equal @alice, comments.first.subject.user
+    end
+  end
+
+  test "Busload::Preloader skips preloads a polymorphic belongs_to target doesn't have, like Active Record" do
+    @comment.update!(subject: @first)
+    other = @third.comments.create!(subject: @bob)
+    comments = Comment.where(id: [@comment.id, other.id]).order(:id).to_a
+
+    Busload::Preloader.new(records: comments, associations: { subject: :user }).call
+
+    assert_no_queries do
+      assert_equal [@first, @bob], comments.map(&:subject)
+      assert_equal @alice, comments.first.subject.user
+    end
+  end
+
   test "busload carries strict loading onto polymorphic belongs_to" do
     @comment.update!(subject: @first)
 
