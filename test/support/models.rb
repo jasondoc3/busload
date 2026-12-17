@@ -25,6 +25,7 @@ end
 class PostNote < ActiveRecord::Base
   self.table_name = "comments"
   belongs_to :post
+  belongs_to :subject, polymorphic: true, optional: true
   after_find { post }
 end
 

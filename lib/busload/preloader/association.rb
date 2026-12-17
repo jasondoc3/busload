@@ -7,11 +7,12 @@ module Busload
     class Association # :nodoc:
       attr_reader :reflection
 
-      def initialize(model, name, scope = nil)
+      def initialize(model, name, scope = nil, klass = nil)
         @model = model
         @name = name
         @reflection = model.reflect_on_association(name)
         @scope = scope
+        @klass = klass
       end
 
       # Why Busload can't load the association in SQL, or nil when it can.
@@ -26,14 +27,23 @@ module Busload
 
       # Logs, at debug level, that Active Record loads the association instead.
       def log_loads_separately(reason)
+        return if busloaded_polymorphic?
+
         @model.logger&.debug { "  #{log_name} #{@model.name}##{@name} loads separately because #{reason}" }
       end
 
       # The association's records whose key is in +keys+: a list of values, or
       # an Arel subquery.
       def relation_for(keys)
-        key = reflection.klass.arel_table[reflection.join_primary_key]
+        key = klass.arel_table[reflection.join_primary_key(klass)]
         preloader([@model.allocate]).scope.where(key.in(keys))
+      end
+
+      def polymorphic_keys(owners)
+        return {} unless busloaded_polymorphic?
+
+        owners.group_by { |owner| owner.association(@name).klass }.except(nil)
+              .transform_values { |same| same.filter_map { |owner| owner[reflection.foreign_key] }.uniq }
       end
 
       # Active Record's preloader for this association on +owners+. Busload
@@ -41,10 +51,18 @@ module Busload
       # instantiating it, then attaches the records with +load_records+ and
       # +run+.
       def preloader(owners)
-        ActiveRecord::Associations::Preloader::Association.new(reflection.klass, owners, reflection, @scope, nil, true)
+        ActiveRecord::Associations::Preloader::Association.new(klass, owners, reflection, @scope, nil, true)
       end
 
       private
+
+      def busloaded_polymorphic?
+        reflection&.polymorphic? && reflection.scope.nil?
+      end
+
+      def klass
+        @klass || reflection.klass
+      end
 
       def key_reason
         if reflection.join_foreign_key.is_a?(Array)

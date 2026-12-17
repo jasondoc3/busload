@@ -107,7 +107,28 @@ module Busload
           records: cte.records, associations: preloads.map(&:argument), scope: cte.preload_scope
         )
       end
-      ActiveRecord::Associations::Preloader::Batch.new(preloaders, available_records: complete_records).call
+      available_records = complete_records + load_polymorphic_targets
+      ActiveRecord::Associations::Preloader::Batch.new(preloaders, available_records:).call
+    end
+
+    # Loads what polymorphic belongs_to point to in one more statement.
+    def load_polymorphic_targets
+      roots = polymorphic_targets.roots(complete_records)
+      return [] if roots.empty?
+
+      load = Load.new(roots)
+      load.run
+      load.complete_records
+    end
+
+    def polymorphic_targets
+      PolymorphicTargets.new.tap do |targets|
+        @deferred.each do |cte, preloads|
+          preloads.each do |preload|
+            targets.add(cte.model, preload.name, cte.preload_scope, cte.records, preload.children.map(&:argument))
+          end
+        end
+      end
     end
   end
 end

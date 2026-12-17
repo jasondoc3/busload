@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Polymorphic `belongs_to` loads, with its preloads, in one more query for every type, not one per type, or in the same query when preloaded with `Busload::Preloader`
+
 ## [0.1.3] - 2026-12-03
 
 - Fixed slow loads of rows with long values that need no quoting, such as base64-encoded ciphertext

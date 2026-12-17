@@ -27,6 +27,7 @@ module Busload
       return [] if empty?
 
       @roots = []
+      @polymorphic_targets = Load::PolymorphicTargets.new
       @deferred = []
       plan(records, associations)
       available_records = busload
@@ -48,7 +49,7 @@ module Busload
 
     def plan_preload(model, owners, name, nested)
       association = Association.new(model, name)
-      return defer(association, owners, name, nested) if association.reason
+      return defer(model, association, owners, name, nested) if association.reason
 
       loaded, unloaded = owners.partition { |owner| owner.association(name).loaded? }
       plan(loaded.flat_map { |owner| Array(owner.association(name).target) }, nested)
@@ -57,19 +58,23 @@ module Busload
 
     # Active Record loads it after the busload, so it can reuse what that
     # loaded.
-    def defer(association, owners, name, nested)
+    def defer(model, association, owners, name, nested)
       association.log_loads_separately(association.reason)
-      @deferred << [owners, { name => nested }]
+      unloaded = owners.reject { |owner| owner.association(name).loaded? }
+      @polymorphic_targets.add(model, name, nil, unloaded, nested)
+      @deferred << [owners, { name => nested.flatten }]
     end
 
     # Loads the roots in one query, and returns what it loaded with every
-    # column.
+    # column. Keeps the first copy of each record, so a polymorphic belongs_to
+    # shares what another root loads.
     def busload
-      return [] if @roots.empty?
+      roots = @roots + @polymorphic_targets.roots
+      return [] if roots.empty?
 
-      load = Load.new(@roots)
+      load = Load.new(roots)
       load.run
-      load.complete_records
+      load.complete_records.uniq { |record| [record.class.base_class, record.id] }
     end
 
     def root_for(association, owners, nested)
