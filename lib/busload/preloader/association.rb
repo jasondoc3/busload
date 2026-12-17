@@ -7,10 +7,17 @@ module Busload
     class Association # :nodoc:
       attr_reader :reflection
 
+      # Adds the through preloads of each has_many :through among +preloads+,
+      # merged with the others so each association loads once.
+      def self.with_through_preloads(model, scope, preloads)
+        through = preloads.flat_map { |preload| new(model, preload.name, scope).through_preloads(preload) }
+        Load::Preload.merge(preloads + through)
+      end
+
       def initialize(model, name, scope = nil, klass = nil)
         @model = model
         @name = name
-        @reflection = model.reflect_on_association(name)
+        @reflection = model._reflect_on_association(name)
         @scope = scope
         @klass = klass
       end
@@ -27,7 +34,7 @@ module Busload
 
       # Logs, at debug level, that Active Record loads the association instead.
       def log_loads_separately(reason)
-        return if busloaded_polymorphic?
+        return if busloaded_polymorphic? || through_and_source
 
         @model.logger&.debug { "  #{log_name} #{@model.name}##{@name} loads separately because #{reason}" }
       end
@@ -37,6 +44,24 @@ module Busload
       def relation_for(keys)
         key = klass.arel_table[reflection.join_primary_key(klass)]
         preloader([@model.allocate]).scope.where(key.in(keys))
+      end
+
+      # Active Record doesn't apply a through association's scope to the
+      # through and source associations when they're already loaded.
+      def through_and_source
+        return unless reflection&.through_reflection? && reflection.scope.nil?
+
+        [reflection.through_reflection.name, reflection.source_reflection.name]
+      end
+
+      # The preloads that load a through association's through and source
+      # associations, for Active Record to fill it from.
+      def through_preloads(preload)
+        through, source = through_and_source
+        return [] unless through
+
+        through_preload = Load::Preload.new(through, [Load::Preload.new(source, preload.children)])
+        [through_preload, *Association.new(@model, through, @scope).through_preloads(through_preload)]
       end
 
       def polymorphic_keys(owners)

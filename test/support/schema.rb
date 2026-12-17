@@ -12,6 +12,7 @@ ActiveRecord::Schema.define do
   end
 
   create_table :posts, force: :cascade do |t|
+    t.string :type
     t.references :user
     t.string :title
     t.jsonb :metadata
@@ -25,11 +26,11 @@ ActiveRecord::Schema.define do
     t.string :body
   end
 
-  create_table :links, force: :cascade do |t|
-    t.string :post_id
-  end
+  create_table(:links, force: :cascade) { |t| t.string :post_id }
 
-  create_table :likes, force: :cascade do |t|
-    t.references :likeable, polymorphic: true
-  end
+  create_table(:likes, force: :cascade) { |t| t.references :likeable, polymorphic: true }
+
+  create_table :groups, force: :cascade
+
+  create_join_table :groups, :users, force: :cascade
 end

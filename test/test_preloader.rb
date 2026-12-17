@@ -27,9 +27,9 @@ class TestPreloader < BusloadTest
   end
 
   test "logs what Active Record loads instead" do
-    log = capture_log { Busload::Preloader.new(records: [@alice], associations: :comments).call }
+    log = capture_log { Busload::Preloader.new(records: [@alice], associations: :nice_comments).call }
 
-    assert_includes log, "User#comments loads separately because it goes through another association"
+    assert_includes log, "User#nice_comments loads separately because it goes through another association"
   end
 
   test "leaves preloads with nested preloads in an array to Active Record" do
