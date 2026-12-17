@@ -56,12 +56,34 @@ class TestPolymorphicBelongsTo < BusloadTest
     other = @third.comments.create!(subject: @bob)
     comments = Comment.where(id: [@comment.id, other.id]).order(:id).to_a
 
-    Busload::Preloader.new(records: comments, associations: { subject: :user }).call
+    Busload::Preloader.new(records: comments, associations: { subject: [:likes, { user: :posts }] }).call
 
     assert_no_queries do
       assert_equal [@first, @bob], comments.map(&:subject)
-      assert_equal @alice, comments.first.subject.user
+      assert_equal([1, 0], comments.map { |comment| comment.subject.likes.size })
+      assert_equal [@first, @second], comments.first.subject.user.posts.sort_by(&:id)
     end
+  end
+
+  test "loads polymorphic belongs_to whose type names an STI base class as the subclass" do
+    @comment.update!(subject: FeaturedPost.create!(user: @alice))
+    comments = Comment.where(id: @comment.id).to_a
+
+    Busload::Preloader.new(records: comments, associations: :subject).call
+
+    assert_no_queries { assert_instance_of FeaturedPost, comments.first.subject }
+    assert_instance_of FeaturedPost, Comment.where(id: @comment.id).busload(:subject).first.subject
+  end
+
+  test "leaves only polymorphic belongs_to with a scope to Active Record, and logs only those" do
+    @comment.update!(subject: @first)
+    comments = Comment.where(id: @comment.id).to_a
+
+    log = capture_log { Busload::Preloader.new(records: comments, associations: %i[subject ordered_subject]).call }
+
+    assert_includes log, "Comment#ordered_subject loads separately because it's polymorphic"
+    assert_not_includes log, "Comment#subject loads separately"
+    assert_no_queries { assert_equal [@first, @first], [comments.first.subject, comments.first.ordered_subject] }
   end
 
   test "busload carries strict loading onto polymorphic belongs_to" do
@@ -76,12 +98,14 @@ class TestPolymorphicBelongsTo < BusloadTest
     @comment.update!(subject: @first)
     other = @third.comments.create!(subject: @bob)
     none = @third.comments.create!
-    comments = Comment.where(id: [@comment.id, other.id, none.id]).order(:id).to_a
+    same = @third.comments.create!(subject: @bob)
+    comments = Comment.where(id: [@comment.id, other.id, none.id, same.id]).order(:id).to_a
 
     assert_queries_count(1) { Busload::Preloader.new(records: comments, associations: { subject: :likes }).call }
     assert_no_queries do
-      assert_equal [@first, @bob, nil], comments.map(&:subject)
+      assert_equal [@first, @bob, nil, @bob], comments.map(&:subject)
       assert_equal([1, 0], comments.first(2).map { |comment| comment.subject.likes.size })
+      assert_same comments[1].subject, comments[3].subject
     end
   end
 
@@ -93,15 +117,6 @@ class TestPolymorphicBelongsTo < BusloadTest
       Busload::Preloader.new(records: owners, associations: :subject).call
     end
     assert_no_queries { assert_equal [@first, @first], owners.map(&:subject) }
-  end
-
-  test "Busload::Preloader doesn't log polymorphic belongs_to it loads as loading separately" do
-    @comment.update!(subject: @first)
-    comment = Comment.find(@comment.id)
-
-    log = capture_log { Busload::Preloader.new(records: [comment], associations: :subject).call }
-
-    assert_not_includes log, "loads separately"
   end
 
   test "busload loads polymorphic belongs_to under polymorphic belongs_to" do

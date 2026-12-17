@@ -19,6 +19,12 @@ end
 class Comment < ActiveRecord::Base
   belongs_to :post
   belongs_to :subject, polymorphic: true, optional: true
+  belongs_to :ordered_subject, -> { order(:id) }, polymorphic: true, foreign_key: :subject_id,
+                                                  foreign_type: :subject_type, optional: true
+end
+
+# Polymorphic types name its base class, Post.
+class FeaturedPost < Post
 end
 
 # A comment whose callback reads its post, as callbacks that read the parent do.
